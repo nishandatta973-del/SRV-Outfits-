@@ -105,3 +105,34 @@ begin
       with check (public.current_user_role() in ('owner','admin'));
   end if;
 end $$;
+
+-- Always take the product name and price from the published catalogue,
+-- rather than trusting values sent by a customer's browser.
+create or replace function public.set_order_product_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  chosen_product public.products%rowtype;
+begin
+  select * into chosen_product
+  from public.products
+  where id = new.product_id and published = true;
+
+  if not found then
+    raise exception 'This product is no longer available.';
+  end if;
+
+  new.product_name := chosen_product.name;
+  new.unit_price := chosen_product.price;
+  new.status := 'pending';
+  return new;
+end;
+$$;
+
+drop trigger if exists set_order_product_snapshot_before_insert on public.orders;
+create trigger set_order_product_snapshot_before_insert
+before insert on public.orders
+for each row execute function public.set_order_product_snapshot();
