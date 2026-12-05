@@ -24,6 +24,14 @@ type Product = {
   price: number;
   image_url: string | null;
   colors: string[];
+  size_chart: string;
+  fit_notes: string;
+  fabric_details: string;
+  care_instructions: string;
+  model_info: string;
+  video_url: string | null;
+  sale_price: number | null;
+  sale_ends_at: string | null;
   published: boolean;
 };
 
@@ -47,6 +55,14 @@ export default function Admin() {
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [colors, setColors] = useState("");
+  const [sizeChart, setSizeChart] = useState("");
+  const [fitNotes, setFitNotes] = useState("");
+  const [fabricDetails, setFabricDetails] = useState("");
+  const [careInstructions, setCareInstructions] = useState("");
+  const [modelInfo, setModelInfo] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [salePrice, setSalePrice] = useState("");
+  const [saleEndsAt, setSaleEndsAt] = useState("");
   const [published, setPublished] = useState(true);
 
   async function loadProducts() {
@@ -183,6 +199,7 @@ export default function Admin() {
       price: Number(price),
       image_url: imageUrl || null,
       colors: colors.split(",").map((c) => c.trim()).filter(Boolean),
+      size_chart: sizeChart.trim(), fit_notes: fitNotes.trim(), fabric_details: fabricDetails.trim(), care_instructions: careInstructions.trim(), model_info: modelInfo.trim(), video_url: videoUrl.trim() || null, sale_price: salePrice ? Number(salePrice) : null, sale_ends_at: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
       published,
     });
 
@@ -197,7 +214,7 @@ export default function Admin() {
     setDescription("");
     setPrice("");
     setImageUrl("");
-    setColors("");
+    setColors(""); setSizeChart(""); setFitNotes(""); setFabricDetails(""); setCareInstructions(""); setModelInfo(""); setVideoUrl(""); setSalePrice(""); setSaleEndsAt("");
     setPublished(true);
 
     await loadProducts();
@@ -370,6 +387,14 @@ export default function Admin() {
                 style={inputStyle}
               />
 
+              <textarea placeholder="Size chart (add actual garment measurements)" value={sizeChart} onChange={e => setSizeChart(e.target.value)} style={inputStyle} />
+              <input placeholder="Fit notes" value={fitNotes} onChange={e => setFitNotes(e.target.value)} style={inputStyle} />
+              <input placeholder="Fabric details" value={fabricDetails} onChange={e => setFabricDetails(e.target.value)} style={inputStyle} />
+              <textarea placeholder="Wash / care instructions" value={careInstructions} onChange={e => setCareInstructions(e.target.value)} style={inputStyle} />
+              <input placeholder="Model height and worn size (optional)" value={modelInfo} onChange={e => setModelInfo(e.target.value)} style={inputStyle} />
+              <input type="url" placeholder="Product video URL (optional)" value={videoUrl} onChange={e => setVideoUrl(e.target.value)} style={inputStyle} />
+              <input type="number" min="0" step="0.01" placeholder="Sale price (optional)" value={salePrice} onChange={e => setSalePrice(e.target.value)} style={inputStyle} />
+              <label>Sale end date/time (optional)<input type="datetime-local" value={saleEndsAt} onChange={e => setSaleEndsAt(e.target.value)} style={inputStyle} /></label>
               <input
                 placeholder="Colors (e.g. Black, White)"
                 value={colors}
