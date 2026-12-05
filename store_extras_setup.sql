@@ -115,3 +115,45 @@ begin
   return new;
 end;
 $$;
+
+
+-- Public order submission returns only the new tracking code. This avoids
+-- granting customers broad SELECT access to the private orders table.
+create or replace function public.submit_store_order(
+  p_product_id uuid,
+  p_quantity integer,
+  p_customer_name text,
+  p_customer_phone text,
+  p_delivery_address text,
+  p_coupon_code text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  new_tracking_code text;
+begin
+  if char_length(trim(p_customer_name)) not between 2 and 80
+     or char_length(trim(p_customer_phone)) not between 5 and 20
+     or char_length(trim(p_delivery_address)) not between 5 and 500
+     or p_quantity not between 1 and 20 then
+    raise exception 'Please check the order details and try again.';
+  end if;
+
+  insert into public.orders (
+    product_id, product_name, unit_price, quantity,
+    customer_name, customer_phone, delivery_address, status, coupon_code
+  ) values (
+    p_product_id, 'Pending product', 0, p_quantity,
+    trim(p_customer_name), trim(p_customer_phone), trim(p_delivery_address),
+    'pending', nullif(upper(trim(coalesce(p_coupon_code, ''))), '')
+  )
+  returning tracking_code into new_tracking_code;
+
+  return new_tracking_code;
+end;
+$$;
+revoke all on function public.submit_store_order(uuid,integer,text,text,text,text) from public;
+grant execute on function public.submit_store_order(uuid,integer,text,text,text,text) to anon, authenticated;
