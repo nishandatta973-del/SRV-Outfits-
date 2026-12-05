@@ -22,6 +22,8 @@ export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [storeName, setStoreName] = useState("SRV. OUTFITS");
   const [phone, setPhone] = useState("01827668175");
+  const [contactEmail, setContactEmail] = useState("");
+  const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
 
@@ -35,6 +37,7 @@ export default function Storefront() {
       for (const item of settings || []) {
         if (item.key === "store_name" && item.value) setStoreName(item.value);
         if (item.key === "contact_phone" && item.value) setPhone(item.value);
+        if (item.key === "contact_email" && item.value) setContactEmail(item.value);
       }
       setLoading(false);
     }
@@ -42,7 +45,7 @@ export default function Storefront() {
   }, []);
 
   const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))], [products]);
-  const shown = category === "All" ? products : products.filter((p) => p.category === category);
+  const shown = products.filter((p) => (category === "All" || p.category === category) && (p.name.toLowerCase().includes(search.toLowerCase()) || (p.description || "").toLowerCase().includes(search.toLowerCase())));
 
   return (
     <main style={{ minHeight: "100vh", background: "#f7f5f0", color: "#191919", fontFamily: "Arial, sans-serif" }}>
@@ -66,6 +69,7 @@ export default function Storefront() {
           <p style={{ color: "#9b7936", letterSpacing: 3, fontSize: 12 }}>OUR COLLECTION</p>
           <h2 style={{ fontSize: 30, margin: "8px 0" }}>Featured Products</h2>
         </div>
+        <div style={{ maxWidth: 480, margin: "0 auto 18px" }}><input aria-label="Search products" placeholder="Search products..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: "100%", padding: 13, border: "1px solid #c9b98f", borderRadius: 7, boxSizing: "border-box" }} /></div>
         <div style={{ display: "flex", justifyContent: "center", gap: 9, flexWrap: "wrap", marginBottom: 28 }}>
           {categories.map((item) => <button key={item} onClick={() => setCategory(item)} style={{ padding: "9px 16px", border: "1px solid #c9b98f", borderRadius: 20, background: category === item ? "#171717" : "white", color: category === item ? "white" : "#222", cursor: "pointer" }}>{item}</button>)}
         </div>
@@ -93,7 +97,8 @@ export default function Storefront() {
       <footer style={{ background: "#171717", color: "#ddd", textAlign: "center", padding: "28px 15px", marginTop: 35 }}>
         <strong style={{ color: "#e4c47b", letterSpacing: 2 }}>{storeName}</strong>
         <p style={{ margin: "10px 0" }}>Customer Care: {phone}</p>
-        <a href={`tel:${phone}`} style={{ color: "#e4c47b" }}>Contact Us</a>
+        <a href={`tel:${phone}`} style={{ color: "#e4c47b" }}>Call Us</a>
+        {contactEmail && <p><a href={`mailto:${contactEmail}`} style={{ color: "#e4c47b" }}>{contactEmail}</a></p>}
         <p style={{ fontSize: 12, color: "#999", marginTop: 18 }}>© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
         <a href="/admin" style={{ color: "#aaa", fontSize: 11 }}>Owner Login</a>
       </footer>
