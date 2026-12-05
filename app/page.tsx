@@ -166,7 +166,7 @@ export default function Storefront() {
       setOrderMessage("Order could not be submitted. Please contact us by phone or WhatsApp.");
       return;
     }
-    setOrderMessage("Your order request has been received. Tracking code: " + (trackingCodeResult || "Please contact customer care for your code.") + ". Save this code to track your order.");
+    setOrderMessage("Your order request has been received. Tracking code(s): " + (trackingCodeResult || "Please contact customer care for your code.") + (checkoutCart ? ". This cart has separate codes for its items; track each code separately." : ". Save this code to track your order."));
     setAppliedPromo(null); setCouponCode(""); setCouponMessage("");
     if (checkoutCart) { setCart([]); setShowCart(false); }
     setCheckoutCart(false);
