@@ -11,6 +11,8 @@ const supabase = createClient(
 
 type Customer = { id: string; email: string | null; role: string; created_at: string };
 
+type Review = { id: string; product_id: string; reviewer_name: string; rating: number; review_text: string; is_approved: boolean; created_at: string };
+
 type Order = { id: string; product_name: string; unit_price: number; quantity: number; customer_name: string; customer_phone: string; delivery_address: string; status: string; created_at: string };
 
 type Product = {
@@ -33,6 +35,7 @@ export default function Admin() {
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [storeName, setStoreName] = useState("SRV. OUTFITS");
   const [contactPhone, setContactPhone] = useState("01827668175");
   const [contactEmail, setContactEmail] = useState("");
@@ -70,6 +73,27 @@ export default function Admin() {
       return;
     }
     setCustomers(data || []);
+  }
+
+  async function loadReviews() {
+    const { data, error } = await supabase.from("customer_reviews").select("*").order("created_at", { ascending: false });
+    if (error) { setMessage("Could not load reviews: " + error.message); return; }
+    setReviews(data || []);
+  }
+
+  async function moderateReview(reviewId: string, isApproved: boolean) {
+    const { error } = await supabase.from("customer_reviews").update({ is_approved: isApproved }).eq("id", reviewId);
+    if (error) { setMessage("Could not update review: " + error.message); return; }
+    setMessage(isApproved ? "Review approved and visible on the store." : "Review hidden from the store.");
+    await loadReviews();
+  }
+
+  async function deleteReview(reviewId: string) {
+    if (!confirm("Delete this customer review?")) return;
+    const { error } = await supabase.from("customer_reviews").delete().eq("id", reviewId);
+    if (error) { setMessage("Could not delete review: " + error.message); return; }
+    setMessage("Review deleted.");
+    await loadReviews();
   }
 
   async function loadOrders() {
@@ -126,7 +150,7 @@ export default function Admin() {
 
     if (!error && data && ["owner", "admin"].includes(data.role)) {
       setAllowed(true);
-      await Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders()]);
+      await Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders(), loadReviews()]);
     } else {
       setAllowed(false);
     }
@@ -225,7 +249,7 @@ export default function Admin() {
     );
   }
 
-  const menu = ["Dashboard", "Products", "Orders", "Customers", "Settings"];
+  const menu = ["Dashboard", "Products", "Orders", "Reviews", "Customers", "Settings"];
 
   return (
     <main style={{
@@ -406,6 +430,31 @@ export default function Admin() {
                 </button>
               </div>
             ))}
+          </>
+        )}
+
+        {active === "Reviews" && (
+          <>
+            <h2>Customer Reviews</h2>
+            <p>Total reviews: {reviews.length} · Waiting for approval: {reviews.filter((r) => !r.is_approved).length}</p>
+            <button onClick={loadReviews} style={buttonStyle}>Refresh Reviews</button>
+            {message && <p>{message}</p>}
+            {reviews.length === 0 ? <p>No customer reviews submitted yet.</p> : <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
+              {reviews.map((review) => {
+                const product = products.find((p) => p.id === review.product_id);
+                return <article key={review.id} style={{ border: "1px solid #ddd", borderRadius: 10, padding: 14 }}>
+                  <strong>{product?.name || "Product"}</strong>
+                  <p>Customer: {review.reviewer_name}</p>
+                  <p>Rating: {"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)} ({review.rating}/5)</p>
+                  <p style={{ whiteSpace: "pre-wrap" }}>{review.review_text}</p>
+                  <small>{new Date(review.created_at).toLocaleString()} · {review.is_approved ? "Approved" : "Pending approval"}</small>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+                    <button onClick={() => moderateReview(review.id, !review.is_approved)} style={{ ...buttonStyle, background: review.is_approved ? "#8a5a16" : "#176b45" }}>{review.is_approved ? "Hide Review" : "Approve Review"}</button>
+                    <button onClick={() => deleteReview(review.id)} style={{ ...buttonStyle, background: "#b42318" }}>Delete</button>
+                  </div>
+                </article>;
+              })}
+            </div>}
           </>
         )}
 
