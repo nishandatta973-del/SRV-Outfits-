@@ -34,6 +34,7 @@ export default function Storefront() {
   const [orderMessage, setOrderMessage] = useState("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [cart, setCart] = useState<string[]>([]);
+  const [savedItemsLoaded, setSavedItemsLoaded] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
@@ -44,10 +45,11 @@ export default function Storefront() {
       setCart(JSON.parse(localStorage.getItem("srv-cart") || "[]"));
       setWishlist(JSON.parse(localStorage.getItem("srv-wishlist") || "[]"));
     } catch { setCart([]); setWishlist([]); }
+    setSavedItemsLoaded(true);
   }, []);
 
-  useEffect(() => { localStorage.setItem("srv-cart", JSON.stringify(cart)); }, [cart]);
-  useEffect(() => { localStorage.setItem("srv-wishlist", JSON.stringify(wishlist)); }, [wishlist]);
+  useEffect(() => { if (savedItemsLoaded) localStorage.setItem("srv-cart", JSON.stringify(cart)); }, [cart, savedItemsLoaded]);
+  useEffect(() => { if (savedItemsLoaded) localStorage.setItem("srv-wishlist", JSON.stringify(wishlist)); }, [wishlist, savedItemsLoaded]);
 
   function addToCart(id: string) { setCart((old) => [...old, id]); }
   function toggleWishlist(id: string) {
