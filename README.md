@@ -12,7 +12,7 @@ The repository contains the latest source for the SRV. OUTFITS storefront and ow
 - Owner-entered size chart, fit notes, fabric details, wash-care instructions and model sizing notes.
 - Optional product video URL and related products from the same category.
 - Owner-configured sale prices with an end-time countdown.
-- Cart and wishlist saved in the visitor's browser. Cart currently submits one selected item at a time; it is not a combined multi-item checkout.
+- Cart and wishlist saved in the visitor's browser. Customers can submit multiple cart items together; each item is recorded as an order line with its own tracking code.
 - Customer product reviews and 1–5 star ratings. Reviews remain hidden until approved by the owner.
 - Order request form, promo code entry, database-side sale/coupon calculation and order tracking by tracking code plus phone number.
 - Newsletter signup, WhatsApp contact, customer-care details and a basic returns/exchange contact section.
@@ -50,9 +50,9 @@ The latest storefront and admin code expects the columns and functions from `sto
 ## Features that still need external setup or confirmation
 - Online payments (bKash/Nagad/Rocket/cards): requires an approved merchant account, gateway onboarding and private credentials. An authorized adult should handle merchant onboarding and credentials. No online payment is collected by the current site.
 - Courier API integration and automated delivery fee collection.
-- Final return, refund and size-exchange policy wording. The storefront currently directs customers to contact customer care; confirm the actual policy before publishing detailed promises.
+- Published COD refusal policy: if a customer does not want the item at delivery, they may refuse the item and pay only the delivery charge. Requests after accepting delivery must be discussed with customer care.
 - Product measurements, fabric composition, model measurements, photos, videos and sale details must be supplied accurately by the store owner. Do not invent these details or customer reviews.
-- Full multi-item cart checkout is not implemented; cart checkout currently creates a request for one item at a time.
+- Multi-item cart checkout uses the `submit_store_cart` RPC added in `store_extras_setup.sql`.
 
 ## Local development
 1. Install Node.js 20 or newer.
