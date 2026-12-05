@@ -81,7 +81,6 @@ export default function Storefront() {
     setOrderPhone("");
     setOrderAddress("");
     setOrderQuantity("1");
-    setSelectedProduct(null);
   }
 
   const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))], [products]);
@@ -146,7 +145,7 @@ export default function Storefront() {
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Quantity<input required type="number" min="1" max="20" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} style={formInputStyle} /></label>
           <p style={{ fontSize: 13, color: "#666" }}>This is an order request, not a confirmed order. We will contact you to confirm availability and delivery charges. No online payment is collected on this website.</p>
           {orderMessage && <p role="status" style={{ fontSize: 14 }}>{orderMessage}</p>}
-          <button disabled={submittingOrder} type="submit" style={{ width: "100%", padding: 13, border: 0, borderRadius: 6, background: "#171717", color: "white", cursor: "pointer" }}>{submittingOrder ? "Submitting..." : "Submit Order Request"}</button>
+          {!orderMessage.startsWith("Your order request has been received") && <button disabled={submittingOrder} type="submit" style={{ width: "100%", padding: 13, border: 0, borderRadius: 6, background: "#171717", color: "white", cursor: "pointer" }}>{submittingOrder ? "Submitting..." : "Submit Order Request"}</button>}
           <button type="button" onClick={() => setSelectedProduct(null)} style={{ width: "100%", padding: 12, marginTop: 8, border: "1px solid #ccc", borderRadius: 6, background: "white", cursor: "pointer" }}>Close</button>
         </form>
       </div>}
