@@ -32,6 +32,7 @@ export default function Admin() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [storeName, setStoreName] = useState("SRV. OUTFITS");
   const [contactPhone, setContactPhone] = useState("01827668175");
+  const [contactEmail, setContactEmail] = useState("");
   const [message, setMessage] = useState("");
 
   const [name, setName] = useState("");
@@ -77,6 +78,7 @@ export default function Admin() {
     for (const item of data || []) {
       if (item.key === "store_name") setStoreName(item.value);
       if (item.key === "contact_phone") setContactPhone(item.value);
+      if (item.key === "contact_email") setContactEmail(item.value);
     }
   }
 
@@ -85,7 +87,8 @@ export default function Admin() {
     setMessage("Saving settings...");
     const { error } = await supabase.from("site_settings").upsert([
       { key: "store_name", value: storeName.trim(), updated_at: new Date().toISOString() },
-      { key: "contact_phone", value: contactPhone.trim(), updated_at: new Date().toISOString() }
+      { key: "contact_phone", value: contactPhone.trim(), updated_at: new Date().toISOString() },
+      { key: "contact_email", value: contactEmail.trim(), updated_at: new Date().toISOString() }
     ], { onConflict: "key" });
     setMessage(error ? "Error: " + error.message : "Store settings saved successfully!");
   }
@@ -157,6 +160,13 @@ export default function Admin() {
     setColors("");
     setPublished(true);
 
+    await loadProducts();
+  }
+
+  async function togglePublished(product: Product) {
+    const { error } = await supabase.from("products").update({ published: !product.published }).eq("id", product.id);
+    if (error) { setMessage("Could not update product: " + error.message); return; }
+    setMessage(product.published ? "Product hidden from the storefront." : "Product published on the storefront.");
     await loadProducts();
   }
 
@@ -262,6 +272,10 @@ export default function Admin() {
             <h2>Welcome to SRV. OUTFITS</h2>
             <p>Your owner dashboard is ready.</p>
             <p>Total Products: {products.length}</p>
+            <p>Published Products: {products.filter((product) => product.published).length}</p>
+            <p>Hidden Products: {products.filter((product) => !product.published).length}</p>
+            <p>Registered Accounts: {customers.length}</p>
+            <button onClick={() => Promise.all([loadProducts(), loadCustomers(), loadSettings()])} style={buttonStyle}>Refresh Dashboard</button>
           </>
         )}
 
@@ -352,6 +366,7 @@ export default function Admin() {
                 <p>Category: {product.category}</p>
                 <p>Price: ৳{product.price}</p>
                 <p>Status: {product.published ? "Published" : "Hidden"}</p>
+                <button onClick={() => togglePublished(product)} style={{ ...buttonStyle, background: product.published ? "#8a5a16" : "#176b45", marginTop: "8px" }}>{product.published ? "Hide from Store" : "Publish on Store"}</button>
 
                 {product.image_url && (
                   <img
@@ -416,6 +431,9 @@ export default function Admin() {
               </label>
               <label>Customer Care Phone
                 <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} style={inputStyle} />
+              </label>
+              <label>Customer Care Email
+                <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} style={inputStyle} placeholder="support@example.com" />
               </label>
               <button type="submit" style={buttonStyle}>Save Settings</button>
             </form>
