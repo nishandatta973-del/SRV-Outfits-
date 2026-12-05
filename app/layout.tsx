@@ -15,13 +15,13 @@ export const metadata = {
     url: "https://srv-outfits.netlify.app",
     siteName: "SRV. OUTFITS",
     type: "website",
-    images: ["/srv-outfits-logo.webp"],
+    images: ["https://raw.githubusercontent.com/nishandatta973-del/SRV-Outfits-/main/srv-outfits-logo.webp"],
   },
   twitter: {
     card: "summary",
     title: "SRV. OUTFITS",
     description: "Style • Comfort • Confidence",
-    images: ["/srv-outfits-logo.webp"],
+    images: ["https://raw.githubusercontent.com/nishandatta973-del/SRV-Outfits-/main/srv-outfits-logo.webp"],
   },
 };
 
