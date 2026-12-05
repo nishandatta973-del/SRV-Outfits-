@@ -221,6 +221,10 @@ export default function Admin() {
   async function addProduct(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("Adding product...");
+    if (salePrice && (Number(salePrice) <= 0 || Number(salePrice) >= Number(price))) {
+      setMessage("Sale price must be greater than 0 and lower than the regular price.");
+      return;
+    }
 
     const { error } = await supabase.from("products").insert({
       name,
