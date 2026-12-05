@@ -11,6 +11,8 @@ const supabase = createClient(
 
 type Customer = { id: string; email: string | null; role: string; created_at: string };
 
+type Order = { id: string; product_name: string; unit_price: number; quantity: number; customer_name: string; customer_phone: string; delivery_address: string; status: string; created_at: string };
+
 type Product = {
   id: string;
   name: string;
@@ -30,6 +32,7 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [storeName, setStoreName] = useState("SRV. OUTFITS");
   const [contactPhone, setContactPhone] = useState("01827668175");
   const [contactEmail, setContactEmail] = useState("");
@@ -67,6 +70,19 @@ export default function Admin() {
       return;
     }
     setCustomers(data || []);
+  }
+
+  async function loadOrders() {
+    const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    if (error) { setMessage("Could not load orders. Run the orders SQL setup first: " + error.message); return; }
+    setOrders(data || []);
+  }
+
+  async function updateOrderStatus(orderId: string, status: string) {
+    const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+    if (error) { setMessage("Could not update order: " + error.message); return; }
+    setMessage("Order status updated.");
+    await loadOrders();
   }
 
   async function loadSettings() {
@@ -110,7 +126,7 @@ export default function Admin() {
 
     if (!error && data && ["owner", "admin"].includes(data.role)) {
       setAllowed(true);
-      await Promise.all([loadProducts(), loadCustomers(), loadSettings()]);
+      await Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders()]);
     } else {
       setAllowed(false);
     }
@@ -275,7 +291,7 @@ export default function Admin() {
             <p>Published Products: {products.filter((product) => product.published).length}</p>
             <p>Hidden Products: {products.filter((product) => !product.published).length}</p>
             <p>Registered Accounts: {customers.length}</p>
-            <button onClick={() => Promise.all([loadProducts(), loadCustomers(), loadSettings()])} style={buttonStyle}>Refresh Dashboard</button>
+            <button onClick={() => Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders()])} style={buttonStyle}>Refresh Dashboard</button>
           </>
         )}
 
@@ -418,7 +434,34 @@ export default function Admin() {
         {active === "Orders" && (
           <>
             <h2>Order Management</h2>
-            <p>Order tracking is not connected yet. Checkout and an orders database table still need to be added.</p>
+            <p>Total order requests: {orders.length}</p>
+            <button onClick={loadOrders} style={buttonStyle}>Refresh Orders</button>
+            {message && <p>{message}</p>}
+            {orders.length === 0 ? <p>No order requests yet.</p> : (
+              <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
+                {orders.map((order) => (
+                  <article key={order.id} style={{ border: "1px solid #ddd", borderRadius: 10, padding: 14 }}>
+                    <strong>{order.product_name}</strong>
+                    <p>Order date: {new Date(order.created_at).toLocaleString()}</p>
+                    <p>Customer: {order.customer_name}</p>
+                    <p>Phone: <a href={"tel:" + order.customer_phone}>{order.customer_phone}</a></p>
+                    <p>Address: {order.delivery_address}</p>
+                    <p>Quantity: {order.quantity}</p>
+                    <p>Product total: ৳{(Number(order.unit_price) * order.quantity).toLocaleString("en-BD")}</p>
+                    <label style={{ display: "grid", gap: 6, maxWidth: 260 }}>Order status
+                      <select value={order.status} onChange={(e) => updateOrderStatus(order.id, e.target.value)} style={inputStyle}>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="processing">Processing</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="cancelled">Cancelled</option>
+                      </select>
+                    </label>
+                  </article>
+                ))}
+              </div>
+            )}
           </>
         )}
 
