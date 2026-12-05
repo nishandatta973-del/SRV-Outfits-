@@ -4,7 +4,7 @@
 **Tagline:** Blessed by God, Crafted with Quality.  
 **Customer care:** 01827668175
 
-The supplied gold-on-black logo is installed as `public/srv-outfits-logo.png`. The product catalogue starts empty: no sample products, images or reviews are inserted.
+The supplied gold-on-black logo is stored in the repository as `srv-outfits-logo.webp` and displayed from the GitHub raw image URL. The product catalogue starts empty: no sample products, images or reviews are inserted.
 
 ## Included in this project
 - Responsive black-and-gold storefront.
@@ -17,7 +17,7 @@ The supplied gold-on-black logo is installed as `public/srv-outfits-logo.png`. T
 - SEO metadata, `robots.txt` and `sitemap.xml` routes for Google Search Console.
 
 ## Important: not yet a live, complete shopping service
-This is the website source package, not a published public URL. It is not connected to your domain, hosting account, Supabase project, Google OAuth or Facebook page. The current code does **not** yet implement customer checkout/orders, online collection of the advance delivery charge, COD order confirmation, courier API integration, doorstep rejection/return processing, verified customer photo reviews and moderation, Facebook/Instagram order integration, or owner invitation management UI. Do not accept live orders or payments until these parts are implemented, configured and tested.
+This project is connected to the SRV. OUTFITS Netlify site and Supabase project. The current production URL is https://srv-outfits.netlify.app. GitHub contains the latest source, but Netlify currently has no deployment credits available, so newer commits may not appear on the live site until free credits become available again. The current code supports product browsing, category filters, product search, WhatsApp enquiry links, owner product management, customer account listing, and store contact settings. It does **not** yet implement a database-backed checkout/orders workflow, online collection of delivery charges, COD order confirmation, courier API integration, doorstep rejection/return processing, verified customer photo reviews and moderation, or Facebook/Instagram order integration. Do not treat WhatsApp enquiries as confirmed orders or accept online payments through this site.
 
 ## Run the site
 1. Install Node.js 20 or newer.
