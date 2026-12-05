@@ -66,6 +66,15 @@ export default function Storefront() {
     loadStore();
   }, []);
 
+  async function subscribeNewsletter(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const email = newsletterEmail.trim().toLowerCase();
+    if (!email) return;
+    const { error } = await supabase.from("newsletter_subscribers").insert({ email });
+    setNewsletterMessage(error ? (error.code === "23505" ? "This email is already subscribed." : "Could not subscribe right now.") : "Thanks for subscribing!");
+    if (!error) setNewsletterEmail("");
+  }
+
   async function submitOrder(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedProduct) return;
@@ -164,6 +173,15 @@ export default function Storefront() {
           <button type="button" onClick={() => setSelectedProduct(null)} style={{ width: "100%", padding: 12, marginTop: 8, border: "1px solid #ccc", borderRadius: 6, background: "white", cursor: "pointer" }}>Close</button>
         </form>
       </div>}
+      <section style={{ background: "#eee8d9", padding: "32px 5%", textAlign: "center" }}>
+        <h2>Join Our Newsletter</h2>
+        <p>Get updates about new arrivals and offers.</p>
+        <form onSubmit={subscribeNewsletter} style={{ display: "flex", gap: 8, maxWidth: 440, margin: "auto", flexWrap: "wrap" }}>
+          <input required type="email" value={newsletterEmail} onChange={e => setNewsletterEmail(e.target.value)} placeholder="Your email address" style={{ flex: "1 1 220px", padding: 12, border: "1px solid #c9b98f", borderRadius: 6 }} />
+          <button type="submit" style={actionButtonStyle}>Subscribe</button>
+        </form>
+        {newsletterMessage && <p role="status">{newsletterMessage}</p>}
+      </section>
       <footer style={{ background: "#171717", color: "#ddd", textAlign: "center", padding: "28px 15px", marginTop: 35 }}>
         <strong style={{ color: "#e4c47b", letterSpacing: 2 }}>{storeName}</strong>
         <p style={{ margin: "10px 0" }}>Customer Care: {phone}</p>
