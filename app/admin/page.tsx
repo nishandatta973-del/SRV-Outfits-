@@ -25,6 +25,7 @@ type Product = {
   description: string;
   price: number;
   image_url: string | null;
+  image_urls: string[];
   colors: string[];
   size_chart: string;
   fit_notes: string;
@@ -61,6 +62,7 @@ export default function Admin() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState("");
   const [colors, setColors] = useState("");
   const [sizeChart, setSizeChart] = useState("");
   const [fitNotes, setFitNotes] = useState("");
@@ -226,6 +228,7 @@ export default function Admin() {
       description,
       price: Number(price),
       image_url: imageUrl || null,
+      image_urls: imageUrls.split(",").map((url) => url.trim()).filter(Boolean),
       colors: colors.split(",").map((c) => c.trim()).filter(Boolean),
       size_chart: sizeChart.trim(), fit_notes: fitNotes.trim(), fabric_details: fabricDetails.trim(), care_instructions: careInstructions.trim(), model_info: modelInfo.trim(), video_url: videoUrl.trim() || null, sale_price: salePrice ? Number(salePrice) : null, sale_ends_at: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
       published,
@@ -242,6 +245,7 @@ export default function Admin() {
     setDescription("");
     setPrice("");
     setImageUrl("");
+    setImageUrls("");
     setColors(""); setSizeChart(""); setFitNotes(""); setFabricDetails(""); setCareInstructions(""); setModelInfo(""); setVideoUrl(""); setSalePrice(""); setSaleEndsAt("");
     setPublished(true);
 
@@ -415,6 +419,7 @@ export default function Admin() {
                 style={inputStyle}
               />
 
+              <textarea placeholder="Additional image URLs (comma-separated, optional)" value={imageUrls} onChange={e => setImageUrls(e.target.value)} style={inputStyle} />
               <textarea placeholder="Size chart (add actual garment measurements)" value={sizeChart} onChange={e => setSizeChart(e.target.value)} style={inputStyle} />
               <input placeholder="Fit notes" value={fitNotes} onChange={e => setFitNotes(e.target.value)} style={inputStyle} />
               <input placeholder="Fabric details" value={fabricDetails} onChange={e => setFabricDetails(e.target.value)} style={inputStyle} />
