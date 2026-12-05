@@ -63,6 +63,7 @@ export default function Admin() {
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageUrls, setImageUrls] = useState("");
+  const [productImageFiles, setProductImageFiles] = useState<File[]>([]);
   const [colors, setColors] = useState("");
   const [sizeChart, setSizeChart] = useState("");
   const [fitNotes, setFitNotes] = useState("");
@@ -226,13 +227,28 @@ export default function Admin() {
       return;
     }
 
+    const uploadedImageUrls: string[] = [];
+    for (const [index, file] of productImageFiles.entries()) {
+      if (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024) {
+        setMessage("Please choose image files under 8 MB each.");
+        return;
+      }
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const path = "products/" + Date.now() + "-" + index + "-" + safeName;
+      const { error: uploadError } = await supabase.storage.from("store-assets").upload(path, file, { cacheControl: "3600", upsert: false });
+      if (uploadError) { setMessage("Image upload failed: " + uploadError.message); return; }
+      const { data: publicImage } = supabase.storage.from("store-assets").getPublicUrl(path);
+      uploadedImageUrls.push(publicImage.publicUrl);
+    }
+    const manualImageUrls = imageUrls.split(",").map((url) => url.trim()).filter(Boolean);
+    const allImageUrls = [...uploadedImageUrls, ...manualImageUrls];
     const { error } = await supabase.from("products").insert({
       name,
       category,
       description,
       price: Number(price),
-      image_url: imageUrl || null,
-      image_urls: imageUrls.split(",").map((url) => url.trim()).filter(Boolean),
+      image_url: uploadedImageUrls[0] || imageUrl || manualImageUrls[0] || null,
+      image_urls: allImageUrls,
       colors: colors.split(",").map((c) => c.trim()).filter(Boolean),
       size_chart: sizeChart.trim(), fit_notes: fitNotes.trim(), fabric_details: fabricDetails.trim(), care_instructions: careInstructions.trim(), model_info: modelInfo.trim(), video_url: videoUrl.trim() || null, sale_price: salePrice ? Number(salePrice) : null, sale_ends_at: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
       published,
@@ -250,6 +266,7 @@ export default function Admin() {
     setPrice("");
     setImageUrl("");
     setImageUrls("");
+    setProductImageFiles([]);
     setColors(""); setSizeChart(""); setFitNotes(""); setFabricDetails(""); setCareInstructions(""); setModelInfo(""); setVideoUrl(""); setSalePrice(""); setSaleEndsAt("");
     setPublished(true);
 
@@ -416,15 +433,20 @@ export default function Admin() {
                 style={inputStyle}
               />
 
+              <label style={{ display: "grid", gap: 6 }}>Upload product photos (select multiple images)
+                <input type="file" accept="image/*" multiple onChange={(e) => setProductImageFiles(Array.from(e.target.files || []))} style={inputStyle} />
+                <small>{productImageFiles.length} image(s) selected · Maximum 8 MB per image</small>
+              </label>
               <input
-                placeholder="Image URL (optional)"
+                placeholder="Or paste main image URL (optional)"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 style={inputStyle}
               />
 
-              <textarea placeholder="Additional image URLs (comma-separated, optional)" value={imageUrls} onChange={e => setImageUrls(e.target.value)} style={inputStyle} />
-              <textarea placeholder="Size chart (add actual garment measurements)" value={sizeChart} onChange={e => setSizeChart(e.target.value)} style={inputStyle} />
+              <textarea placeholder="Extra image URLs (comma-separated, optional)" value={imageUrls} onChange={e => setImageUrls(e.target.value)} style={inputStyle} />
+              <textarea placeholder="Exact size chart in cm or inches. Example: M — Chest 102 cm, Length 70 cm, Sleeve 60 cm. Measure the actual garment; do not guess." value={sizeChart} onChange={e => setSizeChart(e.target.value)} style={inputStyle} />
+              <small style={{ color: "#666" }}>Add real measurements for each available size (S/M/L/XL), state cm or inches, and say whether chest is measured around the body or flat across the garment.</small>
               <input placeholder="Fit notes" value={fitNotes} onChange={e => setFitNotes(e.target.value)} style={inputStyle} />
               <input placeholder="Fabric details" value={fabricDetails} onChange={e => setFabricDetails(e.target.value)} style={inputStyle} />
               <textarea placeholder="Wash / care instructions" value={careInstructions} onChange={e => setCareInstructions(e.target.value)} style={inputStyle} />
