@@ -9,6 +9,8 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+type Customer = { id: string; email: string | null; role: string; created_at: string };
+
 type Product = {
   id: string;
   name: string;
@@ -27,6 +29,7 @@ export default function Admin() {
   const [allowed, setAllowed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
 
   const [name, setName] = useState("");
@@ -51,6 +54,18 @@ export default function Admin() {
     setProducts(data || []);
   }
 
+  async function loadCustomers() {
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id,email,role,created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      setMessage("Could not load customers: " + error.message);
+      return;
+    }
+    setCustomers(data || []);
+  }
+
   async function checkUser(currentUser: any) {
     setUser(currentUser);
 
@@ -68,7 +83,7 @@ export default function Admin() {
 
     if (!error && data && ["owner", "admin"].includes(data.role)) {
       setAllowed(true);
-      await loadProducts();
+      await Promise.all([loadProducts(), loadCustomers()]);
     } else {
       setAllowed(false);
     }
@@ -349,6 +364,8 @@ export default function Admin() {
     </main>
   );
 }
+
+const cellStyle = { padding: "10px", borderBottom: "1px solid #ddd", wordBreak: "break-word" as const };
 
 const inputStyle = {
   padding: "12px",
