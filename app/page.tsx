@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 
+type Review = { id: string; product_id: string; reviewer_name: string; rating: number; review_text: string; created_at: string };
+
 type Product = {
   id: string;
   name: string;
@@ -39,6 +41,15 @@ export default function Storefront() {
   const [showCart, setShowCart] = useState(false);
   const [showWishlist, setShowWishlist] = useState(false);
   const [zoomImage, setZoomImage] = useState<string | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
+  const [reviewName, setReviewName] = useState("");
+  const [reviewRating, setReviewRating] = useState("5");
+  const [reviewText, setReviewText] = useState("");
+  const [reviewMessage, setReviewMessage] = useState("");
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterMessage, setNewsletterMessage] = useState("");
 
   useEffect(() => {
     try {
@@ -63,6 +74,10 @@ export default function Storefront() {
         supabase.from("site_settings").select("key,value")
       ]);
       setProducts(productData || []);
+      if (productData?.length) {
+        const { data: reviewData } = await supabase.from("customer_reviews").select("id,product_id,reviewer_name,rating,review_text,created_at").in("product_id", productData.map((p: Product) => p.id)).eq("is_approved", true).order("created_at", { ascending: false });
+        setReviews(reviewData || []);
+      }
       for (const item of settings || []) {
         if (item.key === "store_name" && item.value) setStoreName(item.value);
         if (item.key === "contact_phone" && item.value) setPhone(item.value);
@@ -80,6 +95,17 @@ export default function Storefront() {
     const { error } = await supabase.from("newsletter_subscribers").insert({ email });
     setNewsletterMessage(error ? (error.code === "23505" ? "This email is already subscribed." : "Could not subscribe right now.") : "Thanks for subscribing!");
     if (!error) setNewsletterEmail("");
+  }
+
+  async function submitReview(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!reviewProduct) return;
+    setSubmittingReview(true);
+    setReviewMessage("Submitting review...");
+    const { error } = await supabase.from("customer_reviews").insert({ product_id: reviewProduct.id, reviewer_name: reviewName.trim(), rating: Number(reviewRating), review_text: reviewText.trim(), is_approved: false });
+    setSubmittingReview(false);
+    setReviewMessage(error ? "Could not submit review. Please try again." : "Thank you! Your review was submitted and will appear after approval.");
+    if (!error) { setReviewName(""); setReviewText(""); setReviewRating("5"); }
   }
 
   async function submitOrder(e: React.FormEvent<HTMLFormElement>) {
@@ -156,6 +182,8 @@ export default function Storefront() {
                   {product.description && <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5 }}>{product.description}</p>}
                   <strong style={{ fontSize: 19 }}>৳{Number(product.price).toLocaleString("en-BD")}</strong>
                   {product.colors?.length ? <p style={{ color: "#666", fontSize: 13 }}>Colors: {product.colors.join(", ")}</p> : null}
+                  <div style={{ marginTop: 10, fontSize: 13, color: "#755b2c" }}>{(() => { const list = reviews.filter((r) => r.product_id === product.id); const avg = list.length ? (list.reduce((sum, r) => sum + r.rating, 0) / list.length).toFixed(1) : null; return avg ? `★ ${avg}/5 · ${list.length} review${list.length === 1 ? "" : "s"}` : "No reviews yet"; })()}</div>
+                  <button type="button" onClick={() => { setReviewProduct(product); setReviewMessage(""); }} style={{ marginTop: 8, padding: "8px 10px", border: "1px solid #c9b98f", borderRadius: 5, background: "white", cursor: "pointer" }}>Write a Review</button>
                   <div style={{ display: "flex", gap: 8, marginTop: 14 }}><button type="button" onClick={() => setCart((old) => [...old, product.id])} style={{ ...actionButtonStyle, flex: 1 }}>Add to Cart</button><button type="button" aria-label="Add to wishlist" onClick={() => setWishlist((old) => old.includes(product.id) ? old.filter((id) => id !== product.id) : [...old, product.id])} style={{ ...actionButtonStyle, background: wishlist.includes(product.id) ? "#ead8ad" : "#f3f0e8", color: "#171717" }}>{wishlist.includes(product.id) ? "♥" : "♡"}</button></div><button type="button" onClick={() => { setSelectedProduct(product); setOrderMessage(""); }} style={{ display: "block", width: "100%", textAlign: "center", marginTop: 9, background: "#171717", color: "white", padding: 11, border: 0, borderRadius: 5, cursor: "pointer" }}>Order Now</button>
                   <a href={`https://wa.me/88${phone.replace(/\D/g, "")}?text=${encodeURIComponent("Hello, I am interested in " + product.name)}`} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", marginTop: 9, background: "#eee", color: "#171717", padding: 10, borderRadius: 5, textDecoration: "none" }}>Ask on WhatsApp</a>
                 </div>
@@ -167,6 +195,7 @@ export default function Storefront() {
 
       {zoomImage && <div onClick={() => setZoomImage(null)} role="dialog" aria-label="Product image zoom" style={{ position: "fixed", inset: 0, zIndex: 40, background: "#000e", display: "grid", placeItems: "center", padding: 18, cursor: "zoom-out" }}><button onClick={() => setZoomImage(null)} style={{ position: "absolute", top: 18, right: 18, fontSize: 26, background: "white", border: 0, borderRadius: 30, width: 42, height: 42 }}>×</button><img src={zoomImage} alt="Zoomed product" style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain" }} /></div>}
       {(showCart || showWishlist) && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 30, background: "#0009", display: "flex", justifyContent: "flex-end" }}><section style={{ background: "white", color: "#171717", width: "min(420px, 94vw)", height: "100%", overflowY: "auto", padding: 22, boxSizing: "border-box" }}><button onClick={() => { setShowCart(false); setShowWishlist(false); }} style={{ float: "right", padding: 8 }}>Close ×</button><h2>{showCart ? "Your Shopping Cart" : "Your Wishlist"}</h2>{(showCart ? cart : wishlist).length === 0 ? <p>No items yet.</p> : (showCart ? cart : wishlist).map((id, index) => { const item = products.find((p) => p.id === id); return item ? <article key={id + index} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}><strong>{item.name}</strong><p>৳{Number(item.price).toLocaleString("en-BD")}</p>{showCart && <button onClick={() => { setSelectedProduct(item); setShowCart(false); setOrderMessage(""); }} style={actionButtonStyle}>Checkout this item</button>}<button onClick={() => showCart ? setCart((old) => old.filter((_, i) => i !== index)) : setWishlist((old) => old.filter((x) => x !== id))} style={{ marginLeft: 8, padding: 8 }}>Remove</button></article> : null; })}</section></div>}
+      {reviewProduct && <div role="dialog" aria-modal="true" aria-label="Write a product review" style={{ position: "fixed", inset: 0, zIndex: 25, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}><form onSubmit={submitReview} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 440, borderRadius: 12, padding: 22, boxSizing: "border-box" }}><h2 style={{ marginTop: 0 }}>Review: {reviewProduct.name}</h2><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your name<input required minLength={2} maxLength={80} value={reviewName} onChange={e => setReviewName(e.target.value)} style={formInputStyle} /></label><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)} style={formInputStyle}><option value="5">5 - Excellent</option><option value="4">4 - Very good</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Poor</option></select></label><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your review<textarea required minLength={5} maxLength={1000} rows={4} value={reviewText} onChange={e => setReviewText(e.target.value)} style={formInputStyle} /></label><p style={{ fontSize: 13, color: "#666" }}>Reviews are checked by the store before appearing publicly.</p>{reviewMessage && <p role="status">{reviewMessage}</p>}{!reviewMessage.startsWith("Thank you!") && <button disabled={submittingReview} type="submit" style={{ ...actionButtonStyle, width: "100%" }}>{submittingReview ? "Submitting..." : "Submit Review"}</button>}<button type="button" onClick={() => setReviewProduct(null)} style={{ ...actionButtonStyle, width: "100%", marginTop: 8, background: "#eee", color: "#171717" }}>Close</button></form></div>}
       {selectedProduct && <div role="dialog" aria-modal="true" aria-label="Place order" style={{ position: "fixed", inset: 0, zIndex: 20, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}>
         <form onSubmit={submitOrder} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 460, maxHeight: "90vh", overflowY: "auto", borderRadius: 12, padding: 22, boxSizing: "border-box" }}>
           <h2 style={{ marginTop: 0 }}>Place Your Order</h2>
