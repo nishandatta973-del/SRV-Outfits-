@@ -59,7 +59,7 @@ as $$
   select o.product_name, o.quantity, o.status, o.created_at
   from public.orders o
   where upper(o.tracking_code) = upper(trim(p_tracking_code))
-    and regexp_replace(o.customer_phone, '\\D', '', 'g') = regexp_replace(trim(p_phone), '\\D', '', 'g')
+    and regexp_replace(o.customer_phone, '[^0-9]', '', 'g') = regexp_replace(trim(p_phone), '[^0-9]', '', 'g')
   limit 1;
 $$;
 revoke all on function public.track_store_order(text,text) from public;
