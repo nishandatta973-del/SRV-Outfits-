@@ -150,22 +150,20 @@ export default function Storefront() {
     }
     setSubmittingOrder(true);
     setOrderMessage("Submitting your order request...");
-    const { data: orderData, error } = await supabase.from("orders").insert({
-      product_id: selectedProduct.id,
-      product_name: selectedProduct.name,
-      unit_price: selectedProduct.price,
-      quantity,
-      customer_name: orderName.trim(),
-      customer_phone: orderPhone.trim(),
-      delivery_address: orderAddress.trim(),
-      status: "pending", coupon_code: appliedPromo?.code || null
-    }).select("tracking_code").single();
+    const { data: trackingCodeResult, error } = await supabase.rpc("submit_store_order", {
+      p_product_id: selectedProduct.id,
+      p_quantity: quantity,
+      p_customer_name: orderName.trim(),
+      p_customer_phone: orderPhone.trim(),
+      p_delivery_address: orderAddress.trim(),
+      p_coupon_code: appliedPromo?.code || null
+    });
     setSubmittingOrder(false);
     if (error) {
       setOrderMessage("Order could not be submitted. Please contact us by phone or WhatsApp.");
       return;
     }
-    setOrderMessage("Your order request has been received. Tracking code: " + (orderData?.tracking_code || "Please contact customer care for your code.") + ". Save this code to track your order.");
+    setOrderMessage("Your order request has been received. Tracking code: " + (trackingCodeResult || "Please contact customer care for your code.") + ". Save this code to track your order.");
     setAppliedPromo(null); setCouponCode(""); setCouponMessage("");
     setOrderName("");
     setOrderPhone("");
