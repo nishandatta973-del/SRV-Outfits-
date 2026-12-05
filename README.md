@@ -25,7 +25,7 @@ This project is connected to the SRV. OUTFITS Netlify site and Supabase project.
 ## Run the site
 1. Install Node.js 20 or newer.
 2. Create a Supabase project at https://supabase.com.
-3. Run `supabase/schema.sql` in the Supabase SQL Editor for a fresh setup. For the existing live project, run only the new section beginning `-- Customer order requests` through the order trigger at the end of the file; do not rerun the earlier non-idempotent policies.
+3. For a fresh database, run `schema.sql` in the Supabase SQL Editor. For the existing SRV. OUTFITS database, run the complete `orders_setup.sql` file once in Supabase SQL Editor to add the order workflow; do not rerun the older schema policies.
 4. Copy `.env.example` to `.env.local` and add your Supabase Project URL, anon key and eventual production URL.
 5. Enable Google provider in Supabase Authentication and configure Google OAuth credentials and redirect URLs.
 6. Run `npm install`, then `npm run dev`.
