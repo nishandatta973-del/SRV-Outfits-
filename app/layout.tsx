@@ -1,9 +1,28 @@
-
 import "./globals.css";
 
 export const metadata = {
-  title: "SRV. OUTFITS",
-  description: "Discover your style with SRV. OUTFITS.",
+  metadataBase: new URL("https://srv-outfits.netlify.app"),
+  title: {
+    default: "SRV. OUTFITS | Style, Comfort & Confidence",
+    template: "%s | SRV. OUTFITS",
+  },
+  description: "Explore the SRV. OUTFITS collection. Discover stylish men's and women's outfits and order directly through WhatsApp.",
+  applicationName: "SRV. OUTFITS",
+  keywords: ["SRV OUTFITS", "fashion", "men's outfits", "women's outfits", "clothing Bangladesh"],
+  openGraph: {
+    title: "SRV. OUTFITS | Style, Comfort & Confidence",
+    description: "Discover outfits made to bring confidence to every day.",
+    url: "https://srv-outfits.netlify.app",
+    siteName: "SRV. OUTFITS",
+    type: "website",
+    images: ["/srv-outfits-logo.webp"],
+  },
+  twitter: {
+    card: "summary",
+    title: "SRV. OUTFITS",
+    description: "Style • Comfort • Confidence",
+    images: ["/srv-outfits-logo.webp"],
+  },
 };
 
 export default function RootLayout({
