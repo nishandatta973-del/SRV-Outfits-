@@ -13,6 +13,7 @@ type Product = {
   price: number;
   image_url: string | null;
   colors: string[] | null;
+  size_chart?: string | null; fit_notes?: string | null; fabric_details?: string | null; care_instructions?: string | null; model_info?: string | null; video_url?: string | null; sale_price?: number | null; sale_ends_at?: string | null;
 };
 
 const supabase = createClient(
@@ -50,6 +51,13 @@ export default function Storefront() {
   const [submittingReview, setSubmittingReview] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [newsletterMessage, setNewsletterMessage] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [trackingPhone, setTrackingPhone] = useState("");
+  const [trackingResult, setTrackingResult] = useState<any>(null);
+  const [trackingMessage, setTrackingMessage] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<any>(null);
+  const [couponMessage, setCouponMessage] = useState("");
 
   useEffect(() => {
     try {
@@ -70,7 +78,7 @@ export default function Storefront() {
   useEffect(() => {
     async function loadStore() {
       const [{ data: productData }, { data: settings }] = await Promise.all([
-        supabase.from("products").select("id,name,category,description,price,image_url,colors").eq("published", true).order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,category,description,price,image_url,colors,size_chart,fit_notes,fabric_details,care_instructions,model_info,video_url,sale_price,sale_ends_at").eq("published", true).order("created_at", { ascending: false }),
         supabase.from("site_settings").select("key,value")
       ]);
       setProducts(productData || []);
@@ -108,6 +116,23 @@ export default function Storefront() {
     if (!error) { setReviewName(""); setReviewText(""); setReviewRating("5"); }
   }
 
+  async function applyPromoCode() {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) { setCouponMessage("Enter a promo code first."); return; }
+    const { data, error } = await supabase.from("promo_codes").select("code,discount_type,discount_value,starts_at,ends_at").eq("code", code).eq("active", true).maybeSingle();
+    const now = Date.now();
+    if (error || !data || new Date(data.starts_at).getTime() > now || (data.ends_at && new Date(data.ends_at).getTime() <= now)) { setAppliedPromo(null); setCouponMessage("This promo code is invalid or expired."); return; }
+    setAppliedPromo(data); setCouponMessage("Promo code applied. The final discount is verified securely when you submit the order.");
+  }
+
+  async function trackOrder(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setTrackingMessage("Checking order..."); setTrackingResult(null);
+    const { data, error } = await supabase.rpc("track_store_order", { p_tracking_code: trackingCode.trim(), p_phone: trackingPhone.trim() });
+    if (error) { setTrackingMessage("Tracking is not available yet. Please contact customer care."); return; }
+    if (!data?.length) { setTrackingMessage("No matching order found. Check the tracking code and phone number."); return; }
+    setTrackingResult(data[0]); setTrackingMessage("");
+  }
+
   async function submitOrder(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedProduct) return;
@@ -118,7 +143,7 @@ export default function Storefront() {
     }
     setSubmittingOrder(true);
     setOrderMessage("Submitting your order request...");
-    const { error } = await supabase.from("orders").insert({
+    const { data: orderData, error } = await supabase.from("orders").insert({
       product_id: selectedProduct.id,
       product_name: selectedProduct.name,
       unit_price: selectedProduct.price,
@@ -126,14 +151,15 @@ export default function Storefront() {
       customer_name: orderName.trim(),
       customer_phone: orderPhone.trim(),
       delivery_address: orderAddress.trim(),
-      status: "pending"
-    });
+      status: "pending", coupon_code: appliedPromo?.code || null
+    }).select("tracking_code").single();
     setSubmittingOrder(false);
     if (error) {
       setOrderMessage("Order could not be submitted. Please contact us by phone or WhatsApp.");
       return;
     }
-    setOrderMessage("Your order request has been received. We will contact you to confirm the order and delivery charge.");
+    setOrderMessage("Your order request has been received. Tracking code: " + (orderData?.tracking_code || "Please contact customer care for your code.") + ". Save this code to track your order.");
+    setAppliedPromo(null); setCouponCode(""); setCouponMessage("");
     setOrderName("");
     setOrderPhone("");
     setOrderAddress("");
@@ -180,7 +206,11 @@ export default function Storefront() {
                   <small style={{ color: "#98783c" }}>{product.category}</small>
                   <h3 style={{ margin: "8px 0" }}>{product.name}</h3>
                   {product.description && <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5 }}>{product.description}</p>}
-                  <strong style={{ fontSize: 19 }}>৳{Number(product.price).toLocaleString("en-BD")}</strong>
+                  <strong style={{ fontSize: 19 }}>৳{Number(product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at).getTime() > Date.now()) ? product.sale_price : product.price).toLocaleString("en-BD")}</strong>{product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at).getTime() > Date.now()) && <span style={{ marginLeft: 8, color: "#9b2c20", textDecoration: "line-through", fontSize: 13 }}>৳{Number(product.price).toLocaleString("en-BD")}</span>}{product.sale_price && (!product.sale_ends_at || new Date(product.sale_ends_at).getTime() > Date.now()) && <small style={{ display: "block", color: "#9b2c20", marginTop: 4 }}>Limited-time offer{product.sale_ends_at ? ` · Ends ${new Date(product.sale_ends_at).toLocaleString()}` : ""}</small>}
+                  {(product.size_chart || product.fit_notes || product.fabric_details || product.care_instructions || product.model_info) && <details style={{ marginTop: 10, fontSize: 13, color: "#555" }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>Size & Product Details</summary>{product.size_chart && <p><strong>Size guide:</strong> {product.size_chart}</p>}{product.fit_notes && <p><strong>Fit:</strong> {product.fit_notes}</p>}{product.fabric_details && <p><strong>Fabric:</strong> {product.fabric_details}</p>}{product.care_instructions && <p><strong>Care:</strong> {product.care_instructions}</p>}{product.model_info && <p><strong>Model info:</strong> {product.model_info}</p>}</details>}
+                  {product.video_url && <a href={product.video_url} target="_blank" rel="noreferrer" style={{ display: "inline-block", marginTop: 8, color: "#755b2c" }}>▶ Watch product video</a>}
+                  {products.filter((other) => other.id !== product.id && other.category === product.category).length > 0 && <details style={{ marginTop: 8, fontSize: 13 }}><summary style={{ cursor: "pointer" }}>You may also like</summary>{products.filter((other) => other.id !== product.id && other.category === product.category).slice(0, 3).map((other) => <p key={other.id} style={{ margin: "6px 0" }}>{other.name} — ৳{Number(other.price).toLocaleString("en-BD")}</p>)}</details>}
+
                   {product.colors?.length ? <p style={{ color: "#666", fontSize: 13 }}>Colors: {product.colors.join(", ")}</p> : null}
                   <div style={{ marginTop: 10, fontSize: 13, color: "#755b2c" }}>{(() => { const list = reviews.filter((r) => r.product_id === product.id); const avg = list.length ? (list.reduce((sum, r) => sum + r.rating, 0) / list.length).toFixed(1) : null; return avg ? `★ ${avg}/5 · ${list.length} review${list.length === 1 ? "" : "s"}` : "No reviews yet"; })()}</div>
                   <button type="button" onClick={() => { setReviewProduct(product); setReviewMessage(""); }} style={{ marginTop: 8, padding: "8px 10px", border: "1px solid #c9b98f", borderRadius: 5, background: "white", cursor: "pointer" }}>Write a Review</button>
@@ -205,12 +235,16 @@ export default function Storefront() {
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Phone number<input required type="tel" maxLength={20} value={orderPhone} onChange={e => setOrderPhone(e.target.value)} style={formInputStyle} placeholder="01XXXXXXXXX" /></label>
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Delivery address<textarea required maxLength={500} value={orderAddress} onChange={e => setOrderAddress(e.target.value)} style={formInputStyle} rows={3} /></label>
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Quantity<input required type="number" min="1" max="20" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} style={formInputStyle} /></label>
+          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}><input value={couponCode} onChange={e => { setCouponCode(e.target.value); setAppliedPromo(null); }} placeholder="Promo code (optional)" style={{ ...formInputStyle, flex: 1 }} /><button type="button" onClick={applyPromoCode} style={actionButtonStyle}>Apply</button></div>{couponMessage && <p role="status" style={{ fontSize: 13 }}>{couponMessage}</p>}{appliedPromo && <p style={{ fontSize: 13, color: "#176b45" }}>Applied: {appliedPromo.code} ({appliedPromo.discount_type === "percent" ? `${appliedPromo.discount_value}% off` : `৳${appliedPromo.discount_value} off`})</p>}
+
           <p style={{ fontSize: 13, color: "#666" }}>This is an order request, not a confirmed order. We will contact you to confirm availability and delivery charges. No online payment is collected on this website.</p>
           {orderMessage && <p role="status" style={{ fontSize: 14 }}>{orderMessage}</p>}
           {!orderMessage.startsWith("Your order request has been received") && <button disabled={submittingOrder} type="submit" style={{ width: "100%", padding: 13, border: 0, borderRadius: 6, background: "#171717", color: "white", cursor: "pointer" }}>{submittingOrder ? "Submitting..." : "Submit Order Request"}</button>}
           <button type="button" onClick={() => setSelectedProduct(null)} style={{ width: "100%", padding: 12, marginTop: 8, border: "1px solid #ccc", borderRadius: 6, background: "white", cursor: "pointer" }}>Close</button>
         </form>
       </div>}
+      <section style={{ background: "#fff", padding: "30px 5%", textAlign: "center" }}><h2>Track Your Order</h2><p>Enter your tracking code and the phone number used when ordering.</p><form onSubmit={trackOrder} style={{ display: "grid", gap: 8, maxWidth: 420, margin: "auto" }}><input required value={trackingCode} onChange={e => setTrackingCode(e.target.value)} placeholder="Tracking code" style={formInputStyle} /><input required type="tel" value={trackingPhone} onChange={e => setTrackingPhone(e.target.value)} placeholder="Order phone number" style={formInputStyle} /><button type="submit" style={actionButtonStyle}>Track Order</button></form>{trackingMessage && <p role="status">{trackingMessage}</p>}{trackingResult && <div style={{ margin: "16px auto", maxWidth: 420, padding: 14, background: "#f7f5f0", borderRadius: 8 }}><strong>{trackingResult.product_name}</strong><p>Quantity: {trackingResult.quantity}</p><p>Status: {trackingResult.status.toUpperCase()}</p><small>Placed: {new Date(trackingResult.created_at).toLocaleString()}</small></div>}</section>
+      <section style={{ background: "#fff", padding: "30px 5%", textAlign: "center" }}><h2>Returns & Exchanges</h2><p>For size exchanges, returns or refund questions, contact customer care before sending an item back. The team will confirm eligibility and next steps.</p><p>Customer Care: {phone}</p></section>
       <section style={{ background: "#eee8d9", padding: "32px 5%", textAlign: "center" }}>
         <h2>Join Our Newsletter</h2>
         <p>Get updates about new arrivals and offers.</p>
