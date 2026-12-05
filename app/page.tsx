@@ -12,6 +12,7 @@ type Product = {
   description: string | null;
   price: number;
   image_url: string | null;
+  image_urls?: string[] | null;
   colors: string[] | null;
   size_chart?: string | null; fit_notes?: string | null; fabric_details?: string | null; care_instructions?: string | null; model_info?: string | null; video_url?: string | null; sale_price?: number | null; sale_ends_at?: string | null;
 };
@@ -84,7 +85,7 @@ export default function Storefront() {
   useEffect(() => {
     async function loadStore() {
       const [{ data: productData }, { data: settings }] = await Promise.all([
-        supabase.from("products").select("id,name,category,description,price,image_url,colors,size_chart,fit_notes,fabric_details,care_instructions,model_info,video_url,sale_price,sale_ends_at").eq("published", true).order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,category,description,price,image_url,image_urls,colors,size_chart,fit_notes,fabric_details,care_instructions,model_info,video_url,sale_price,sale_ends_at").eq("published", true).order("created_at", { ascending: false }),
         supabase.from("site_settings").select("key,value")
       ]);
       setProducts(productData || []);
@@ -207,7 +208,7 @@ export default function Storefront() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 22 }}>
             {shown.map((product) => (
               <article key={product.id} style={{ background: "white", borderRadius: 10, overflow: "hidden", boxShadow: "0 5px 20px #0000000d" }}>
-                {product.image_url ? <img onClick={() => setZoomImage(product.image_url)} src={product.image_url} alt={product.name} style={{ width: "100%", height: 250, objectFit: "cover", background: "#eee", cursor: "zoom-in" }} /> : <div style={{ height: 250, display: "grid", placeItems: "center", background: "#eee", color: "#777" }}>SRV. OUTFITS</div>}
+                {(product.image_urls?.length ? product.image_urls[0] : product.image_url) ? <><img onClick={() => setZoomImage(product.image_urls?.[0] || product.image_url)} src={product.image_urls?.[0] || product.image_url || ""} alt={product.name} style={{ width: "100%", height: 250, objectFit: "cover", background: "#eee", cursor: "zoom-in" }} />{(product.image_urls?.length || 0) > 1 && <div style={{ display: "flex", gap: 6, padding: 8, overflowX: "auto" }}>{product.image_urls?.slice(1).map((url, i) => <img key={url + i} src={url} alt={`${product.name} view ${i + 2}`} onClick={() => setZoomImage(url)} style={{ width: 54, height: 54, objectFit: "cover", borderRadius: 5, cursor: "zoom-in", border: "1px solid #ddd" }} />)}</div>}</> : <div style={{ height: 250, display: "grid", placeItems: "center", background: "#eee", color: "#777" }}>SRV. OUTFITS</div>}
                 <div style={{ padding: 16 }}>
                   <small style={{ color: "#98783c" }}>{product.category}</small>
                   <h3 style={{ margin: "8px 0" }}>{product.name}</h3>
