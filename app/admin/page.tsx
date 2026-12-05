@@ -1,18 +1,165 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+);
+
+type Product = {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  image_url: string | null;
+  colors: string[];
+  published: boolean;
+};
 
 export default function Admin() {
   const [active, setActive] = useState("Dashboard");
+  const [user, setUser] = useState<any>(null);
+  const [allowed, setAllowed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [message, setMessage] = useState("");
 
-  const menu = [
-    "Dashboard",
-    "Products",
-    "Orders",
-    "Customers",
-    "Settings",
-  ];
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("Men's Outfits");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [colors, setColors] = useState("");
+  const [published, setPublished] = useState(true);
+
+  async function loadProducts() {
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    setProducts(data || []);
+  }
+
+  async function checkUser(currentUser: any) {
+    setUser(currentUser);
+
+    if (!currentUser) {
+      setAllowed(false);
+      setLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", currentUser.id)
+      .single();
+
+    if (!error && data && ["owner", "admin"].includes(data.role)) {
+      setAllowed(true);
+      await loadProducts();
+    } else {
+      setAllowed(false);
+    }
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      checkUser(data.session?.user || null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        checkUser(session?.user || null);
+      }
+    );
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  async function addProduct(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage("Adding product...");
+
+    const { error } = await supabase.from("products").insert({
+      name,
+      category,
+      description,
+      price: Number(price),
+      image_url: imageUrl || null,
+      colors: colors.split(",").map((c) => c.trim()).filter(Boolean),
+      published,
+    });
+
+    if (error) {
+      setMessage("Error: " + error.message);
+      return;
+    }
+
+    setMessage("Product added successfully!");
+
+    setName("");
+    setDescription("");
+    setPrice("");
+    setImageUrl("");
+    setColors("");
+    setPublished(true);
+
+    await loadProducts();
+  }
+
+  async function deleteProduct(id: string) {
+    if (!confirm("Are you sure you want to delete this product?")) return;
+
+    const { error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    setMessage("Product deleted!");
+    await loadProducts();
+  }
+
+  if (loading) {
+    return <main style={{ padding: 30 }}>Loading...</main>;
+  }
+
+  if (!user) {
+    return (
+      <main style={{ padding: 30 }}>
+        <h2>Please sign in first</h2>
+        <a href="/">Go to Login</a>
+      </main>
+    );
+  }
+
+  if (!allowed) {
+    return (
+      <main style={{ padding: 30 }}>
+        <h2>Access denied</h2>
+        <p>Owner account is not authorized.</p>
+      </main>
+    );
+  }
+
+  const menu = ["Dashboard", "Products", "Orders", "Customers", "Settings"];
 
   return (
     <main style={{
@@ -20,26 +167,19 @@ export default function Admin() {
       background: "#f5f5f5",
       color: "#222",
       fontFamily: "Arial, sans-serif",
-      padding: "24px"
+      padding: "20px"
     }}>
       <header style={{
         background: "#171717",
         color: "white",
-        padding: "35px 20px",
-        borderRadius: "16px",
+        padding: "30px 15px",
+        borderRadius: "14px",
         textAlign: "center"
       }}>
-        <h1 style={{
-          fontSize: "32px",
-          letterSpacing: "3px",
-          margin: 0
-        }}>
+        <h1 style={{ fontSize: "30px", letterSpacing: "3px", margin: 0 }}>
           SRV. OUTFITS
         </h1>
-        <p style={{
-          color: "#d6b56d",
-          letterSpacing: "3px"
-        }}>
+        <p style={{ color: "#d6b56d", letterSpacing: "3px" }}>
           OWNER DASHBOARD
         </p>
         <small>Manage Your Fashion Store</small>
@@ -49,14 +189,17 @@ export default function Admin() {
         display: "flex",
         flexWrap: "wrap",
         gap: "10px",
-        margin: "24px 0"
+        margin: "22px 0"
       }}>
         {menu.map((item) => (
           <button
             key={item}
-            onClick={() => setActive(item)}
+            onClick={() => {
+              setActive(item);
+              setMessage("");
+            }}
             style={{
-              padding: "12px 18px",
+              padding: "12px 16px",
               border: "none",
               borderRadius: "8px",
               background: active === item ? "#171717" : "white",
@@ -71,16 +214,154 @@ export default function Admin() {
 
       <section style={{
         background: "white",
-        padding: "25px",
+        padding: "22px",
         borderRadius: "14px"
       }}>
-        <h2>{active}</h2>
-        {active === "Dashboard" ? (
-          <p>Welcome to SRV. OUTFITS Owner Dashboard.</p>
-        ) : (
-          <p>{active} management section coming soon.</p>
+        {active === "Dashboard" && (
+          <>
+            <h2>Welcome to SRV. OUTFITS</h2>
+            <p>Your owner dashboard is ready.</p>
+            <p>Total Products: {products.length}</p>
+          </>
+        )}
+
+        {active === "Products" && (
+          <>
+            <h2>Product Management</h2>
+
+            <form onSubmit={addProduct} style={{
+              display: "grid",
+              gap: "12px",
+              maxWidth: "500px"
+            }}>
+              <input
+                required
+                placeholder="Product Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                style={inputStyle}
+              />
+
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                style={inputStyle}
+              >
+                <option>Men's Outfits</option>
+                <option>Women's Outfits</option>
+              </select>
+
+              <textarea
+                placeholder="Product Description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                style={inputStyle}
+              />
+
+              <input
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Price"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                style={inputStyle}
+              />
+
+              <input
+                placeholder="Image URL (optional)"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                style={inputStyle}
+              />
+
+              <input
+                placeholder="Colors (e.g. Black, White)"
+                value={colors}
+                onChange={(e) => setColors(e.target.value)}
+                style={inputStyle}
+              />
+
+              <label>
+                <input
+                  type="checkbox"
+                  checked={published}
+                  onChange={(e) => setPublished(e.target.checked)}
+                />
+                {" "}Publish product
+              </label>
+
+              <button type="submit" style={buttonStyle}>
+                Add Product
+              </button>
+            </form>
+
+            {message && <p>{message}</p>}
+
+            <h3>All Products ({products.length})</h3>
+
+            {products.map((product) => (
+              <div key={product.id} style={{
+                border: "1px solid #ddd",
+                padding: "14px",
+                borderRadius: "10px",
+                marginBottom: "12px"
+              }}>
+                <strong>{product.name}</strong>
+                <p>Category: {product.category}</p>
+                <p>Price: ৳{product.price}</p>
+                <p>Status: {product.published ? "Published" : "Hidden"}</p>
+
+                {product.image_url && (
+                  <img
+                    src={product.image_url}
+                    alt={product.name}
+                    style={{ width: "100px", borderRadius: "8px" }}
+                  />
+                )}
+
+                <br />
+
+                <button
+                  onClick={() => deleteProduct(product.id)}
+                  style={{
+                    ...buttonStyle,
+                    background: "#b42318",
+                    marginTop: "10px"
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+
+        {["Orders", "Customers", "Settings"].includes(active) && (
+          <>
+            <h2>{active}</h2>
+            <p>{active} management section coming soon.</p>
+          </>
         )}
       </section>
     </main>
   );
 }
+
+const inputStyle = {
+  padding: "12px",
+  border: "1px solid #ccc",
+  borderRadius: "7px",
+  width: "100%",
+  boxSizing: "border-box" as const,
+};
+
+const buttonStyle = {
+  padding: "12px 18px",
+  background: "#171717",
+  color: "white",
+  border: "none",
+  borderRadius: "7px",
+  cursor: "pointer",
+};
