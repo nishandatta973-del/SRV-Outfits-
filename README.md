@@ -1,66 +1,64 @@
-# SRV. OUTFITS — branded website project
+# SRV. OUTFITS
 
-**Brand:** SRV. OUTFITS  
 **Tagline:** Blessed by God, Crafted with Quality.  
-**Customer care:** 01827668175
+**Customer care:** 01827668175  
+**Production URL:** https://srv-outfits.netlify.app
 
-The supplied gold-on-black logo is stored in the repository as `srv-outfits-logo.webp` and displayed from the GitHub raw image URL. The product catalogue starts empty: no sample products, images or reviews are inserted.
+The repository contains the latest source for the SRV. OUTFITS storefront and owner dashboard. The catalogue intentionally starts empty; add only real products, accurate measurements, and approved photos.
 
-## Included in this project
-- Responsive black-and-gold storefront.
-- Supplied SRV. OUTFITS logo.
-- Search and Men's / Women's category filters.
-- Google OAuth owner sign-in entry point (requires your Google/Supabase setup).
-- Protected owner/admin product add and delete panel.
-- Owner-only logo replacement from the dashboard (uploads to Supabase Storage and updates the storefront logo).
-- Product name, category, description, price, image URL and owner-defined colour list.
-- Customer order-request checkout with name, phone, address and quantity.
-- Database-protected order records with catalogue price validation.
-- Owner order management with pending, confirmed, processing, shipped, delivered and cancelled statuses.
-- SEO metadata, `robots.txt` and `sitemap.xml` routes for Google Search Console.
+## Storefront features in source
+- Responsive storefront, brand logo, category filters and product search.
+- Product colour labels/swatches and multi-image gallery with image zoom.
+- Owner-entered size chart, fit notes, fabric details, wash-care instructions and model sizing notes.
+- Optional product video URL and related products from the same category.
+- Owner-configured sale prices with an end-time countdown.
+- Cart and wishlist saved in the visitor's browser. Cart currently submits one selected item at a time; it is not a combined multi-item checkout.
+- Customer product reviews and 1–5 star ratings. Reviews remain hidden until approved by the owner.
+- Order request form, promo code entry, database-side sale/coupon calculation and order tracking by tracking code plus phone number.
+- Newsletter signup, WhatsApp contact, customer-care details and a basic returns/exchange contact section.
+- SEO metadata, robots and sitemap routes.
 
-## Important: not yet a live, complete shopping service
-This project is connected to the SRV. OUTFITS Netlify site and Supabase project. The current production URL is https://srv-outfits.netlify.app. GitHub contains the latest source, but Netlify currently has no deployment credits available, so newer commits may not appear on the live site until free credits become available again. The current code supports product browsing, category filters, product search, WhatsApp enquiry links, owner product management, customer account listing, and store contact settings. A basic database-backed order-request form and owner order-management screen are now included in the source. They will not work until the new orders SQL section is run in Supabase and the updated site is deployed. Order requests are not automatically confirmed; the store must contact the customer to confirm availability and delivery charges. The project does **not** implement online payments, automatic delivery-fee collection, courier API integration, doorstep rejection/return processing, verified customer photo reviews and moderation, or Facebook/Instagram order integration. Do not accept online payments through this site.
+## Owner dashboard features in source
+- Google sign-in and owner/admin access check.
+- Add, hide, publish and delete products.
+- Enter product size/fabric/care/model/video/image-gallery details and sale prices.
+- View customer accounts and order requests; update order statuses.
+- Approve, hide and delete customer reviews.
+- Create, enable and disable percentage or fixed-amount promo codes.
+- Update store name and customer-care contact details.
 
-## Run the site
+## Required Supabase SQL
+The existing SRV. OUTFITS project already has the base schema, orders setup and newsletter setup. Do not rerun the old non-idempotent `schema.sql` policies on the existing database.
+
+Run these standalone SQL files in Supabase SQL Editor if not already completed:
+1. `newsletter_setup.sql` — newsletter subscriber table.
+2. `orders_setup.sql` — order requests and owner order management.
+3. `reviews_setup.sql` — customer reviews and moderation.
+4. `store_extras_setup.sql` — product detail/gallery columns, sale prices, promo codes, order tracking code and secure order total calculation.
+
+The latest storefront and admin code expects the columns and functions from `store_extras_setup.sql`. Run it before using product detail fields, promo codes or order tracking.
+
+## Setup and deployment notes
+- Netlify production site: https://srv-outfits.netlify.app
+- GitHub repository: https://github.com/nishandatta973-del/SRV-Outfits-
+- Supabase project ref: `jxrrutnapynkqiqklmas`
+- Environment variables already configured in Netlify: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Keep the Supabase service-role key private; never place it in browser code or share it in chat.
+- Netlify previously showed the Free team's deployment credits as exhausted. Commits to GitHub do not automatically mean the live site has updated. Verify a successful production deploy before announcing new features publicly.
+- Do not upgrade to a paid plan just to follow these instructions. Wait for free credits to reset if staying with Netlify.
+
+## Features that still need external setup or confirmation
+- Online payments (bKash/Nagad/Rocket/cards): requires an approved merchant account, gateway onboarding and private credentials. An authorized adult should handle merchant onboarding and credentials. No online payment is collected by the current site.
+- Courier API integration and automated delivery fee collection.
+- Final return, refund and size-exchange policy wording. The storefront currently directs customers to contact customer care; confirm the actual policy before publishing detailed promises.
+- Product measurements, fabric composition, model measurements, photos, videos and sale details must be supplied accurately by the store owner. Do not invent these details or customer reviews.
+- Full multi-item cart checkout is not implemented; cart checkout currently creates a request for one item at a time.
+
+## Local development
 1. Install Node.js 20 or newer.
-2. Create a Supabase project at https://supabase.com.
-3. For a fresh database, run `schema.sql` in the Supabase SQL Editor. For the existing SRV. OUTFITS database, run the complete `orders_setup.sql` file once in Supabase SQL Editor to add the order workflow; do not rerun the older schema policies.
-4. Copy `.env.example` to `.env.local` and add your Supabase Project URL, anon key and eventual production URL.
-5. Enable Google provider in Supabase Authentication and configure Google OAuth credentials and redirect URLs.
-6. Run `npm install`, then `npm run dev`.
-7. Open `http://localhost:3000`.
+2. Copy `.env.example` to `.env.local` and set the Supabase project URL and anon key.
+3. Install packages with `npm install`.
+4. Start with `npm run dev`.
+5. Open `http://localhost:3000`.
 
-## Give owner access
-1. Sign in once using the Google account that should own the store.
-2. In Supabase SQL Editor, run the owner promotion SQL comments at the bottom of `supabase/schema.sql`, replacing `YOUR_GOOGLE_EMAIL`.
-3. Repeat for the second trusted co-owner with role `admin`.
-4. Do not expose a Supabase service-role key in browser code. Customers must never be allowed to assign themselves an owner/admin role.
-
-## Publish it and add it to Google
-A website cannot be added to Google Search until it has a public, working URL on a domain you control.
-
-1. Create a hosting account (for example, Vercel) and deploy this project from a Git repository.
-2. Add the environment variables from `.env.local` to the hosting project's settings.
-3. Connect a domain you own and enable HTTPS.
-4. Set `NEXT_PUBLIC_SITE_URL` to the final HTTPS domain and redeploy.
-5. Open Google Search Console: https://search.google.com/search-console
-6. Add a Domain property and verify it using the DNS TXT record Google gives you at your domain registrar.
-7. Submit `https://YOUR-DOMAIN/sitemap.xml` and use URL Inspection to request indexing of the homepage.
-
-Google Search indexing is not instant and does not guarantee a particular search ranking. Google Search Console submission is separate from enabling Google Account sign-in.
-
-## Information still needed before public launch
-- A domain name that you own.
-- Hosting account under your control.
-- Supabase project and Google OAuth setup.
-- Your approved product photos and exact delivery zones/charges.
-- Courier partner and payment method for collecting delivery charges in advance.
-- Facebook Page / Meta Business setup if you want Meta order integration.
-
-## Store policy to configure and show customers
-- Delivery fee is paid in advance and is non-refundable.
-- The product price is collected by cash on delivery when the customer accepts the item.
-- Customer may inspect the item at delivery and reject it.
-- If rejected, the customer pays the return courier charge; product price is not collected.
-- For areas outside local delivery coverage, use a courier service and show the exact charges and process before order confirmation.
+Google Search Console indexing requires a public working website and a domain controlled by the store owner. Submitting a sitemap does not guarantee ranking or immediate indexing.
