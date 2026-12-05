@@ -31,6 +31,7 @@ export default function Storefront() {
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [checkoutCart, setCheckoutCart] = useState(false);
   const [orderName, setOrderName] = useState("");
   const [orderPhone, setOrderPhone] = useState("");
   const [orderAddress, setOrderAddress] = useState("");
@@ -144,20 +145,16 @@ export default function Storefront() {
     e.preventDefault();
     if (!selectedProduct) return;
     const quantity = Number(orderQuantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+    if (!checkoutCart && (!Number.isInteger(quantity) || quantity < 1 || quantity > 20)) {
       setOrderMessage("Please choose a quantity from 1 to 20.");
       return;
     }
     setSubmittingOrder(true);
     setOrderMessage("Submitting your order request...");
-    const { data: trackingCodeResult, error } = await supabase.rpc("submit_store_order", {
-      p_product_id: selectedProduct.id,
-      p_quantity: quantity,
-      p_customer_name: orderName.trim(),
-      p_customer_phone: orderPhone.trim(),
-      p_delivery_address: orderAddress.trim(),
-      p_coupon_code: appliedPromo?.code || null
-    });
+    const cartItems = checkoutCart ? Array.from(new Set(cart)).map((id) => ({ product_id: id, quantity: cart.filter((itemId) => itemId === id).length })) : [{ product_id: selectedProduct.id, quantity }];
+    const { data: trackingCodeResult, error } = checkoutCart
+      ? await supabase.rpc("submit_store_cart", { p_items: cartItems, p_customer_name: orderName.trim(), p_customer_phone: orderPhone.trim(), p_delivery_address: orderAddress.trim(), p_coupon_code: appliedPromo?.code || null })
+      : await supabase.rpc("submit_store_order", { p_product_id: selectedProduct.id, p_quantity: quantity, p_customer_name: orderName.trim(), p_customer_phone: orderPhone.trim(), p_delivery_address: orderAddress.trim(), p_coupon_code: appliedPromo?.code || null });
     setSubmittingOrder(false);
     if (error) {
       setOrderMessage("Order could not be submitted. Please contact us by phone or WhatsApp.");
@@ -165,6 +162,8 @@ export default function Storefront() {
     }
     setOrderMessage("Your order request has been received. Tracking code: " + (trackingCodeResult || "Please contact customer care for your code.") + ". Save this code to track your order.");
     setAppliedPromo(null); setCouponCode(""); setCouponMessage("");
+    if (checkoutCart) { setCart([]); setShowCart(false); }
+    setCheckoutCart(false);
     setOrderName("");
     setOrderPhone("");
     setOrderAddress("");
@@ -229,17 +228,16 @@ export default function Storefront() {
       </section>
 
       {zoomImage && <div onClick={() => setZoomImage(null)} role="dialog" aria-label="Product image zoom" style={{ position: "fixed", inset: 0, zIndex: 40, background: "#000e", display: "grid", placeItems: "center", padding: 18, cursor: "zoom-out" }}><button onClick={() => setZoomImage(null)} style={{ position: "absolute", top: 18, right: 18, fontSize: 26, background: "white", border: 0, borderRadius: 30, width: 42, height: 42 }}>×</button><img src={zoomImage} alt="Zoomed product" style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain" }} /></div>}
-      {(showCart || showWishlist) && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 30, background: "#0009", display: "flex", justifyContent: "flex-end" }}><section style={{ background: "white", color: "#171717", width: "min(420px, 94vw)", height: "100%", overflowY: "auto", padding: 22, boxSizing: "border-box" }}><button onClick={() => { setShowCart(false); setShowWishlist(false); }} style={{ float: "right", padding: 8 }}>Close ×</button><h2>{showCart ? "Your Shopping Cart" : "Your Wishlist"}</h2>{(showCart ? cart : wishlist).length === 0 ? <p>No items yet.</p> : (showCart ? cart : wishlist).map((id, index) => { const item = products.find((p) => p.id === id); return item ? <article key={id + index} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}><strong>{item.name}</strong><p>৳{Number(item.price).toLocaleString("en-BD")}</p>{showCart && <button onClick={() => { setSelectedProduct(item); setShowCart(false); setOrderMessage(""); }} style={actionButtonStyle}>Checkout this item</button>}<button onClick={() => showCart ? setCart((old) => old.filter((_, i) => i !== index)) : setWishlist((old) => old.filter((x) => x !== id))} style={{ marginLeft: 8, padding: 8 }}>Remove</button></article> : null; })}</section></div>}
+      {(showCart || showWishlist) && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 30, background: "#0009", display: "flex", justifyContent: "flex-end" }}><section style={{ background: "white", color: "#171717", width: "min(420px, 94vw)", height: "100%", overflowY: "auto", padding: 22, boxSizing: "border-box" }}><button onClick={() => { setShowCart(false); setShowWishlist(false); }} style={{ float: "right", padding: 8 }}>Close ×</button><h2>{showCart ? "Your Shopping Cart" : "Your Wishlist"}</h2>{(showCart ? cart : wishlist).length === 0 ? <p>No items yet.</p> : (showCart ? cart : wishlist).map((id, index) => { const item = products.find((p) => p.id === id); return item ? <article key={id + index} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}><strong>{item.name}</strong><p>৳{Number(item.price).toLocaleString("en-BD")}</p>{showCart && <button onClick={() => { setSelectedProduct(item); setCheckoutCart(false); setShowCart(false); setOrderMessage(""); }} style={actionButtonStyle}>Checkout this item</button>}<button onClick={() => showCart ? setCart((old) => old.filter((_, i) => i !== index)) : setWishlist((old) => old.filter((x) => x !== id))} style={{ marginLeft: 8, padding: 8 }}>Remove</button></article> : null; })}{showCart && cart.length > 0 && <button onClick={() => { const first = products.find((p) => p.id === cart[0]); if (first) { setSelectedProduct(first); setCheckoutCart(true); setShowCart(false); setOrderQuantity("1"); setOrderMessage(""); } }} style={{ ...actionButtonStyle, width: "100%", marginTop: 18 }}>Checkout all items ({cart.length})</button>}</section></div>}
       {reviewProduct && <div role="dialog" aria-modal="true" aria-label="Write a product review" style={{ position: "fixed", inset: 0, zIndex: 25, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}><form onSubmit={submitReview} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 440, borderRadius: 12, padding: 22, boxSizing: "border-box" }}><h2 style={{ marginTop: 0 }}>Review: {reviewProduct.name}</h2><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your name<input required minLength={2} maxLength={80} value={reviewName} onChange={e => setReviewName(e.target.value)} style={formInputStyle} /></label><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Rating<select value={reviewRating} onChange={e => setReviewRating(e.target.value)} style={formInputStyle}><option value="5">5 - Excellent</option><option value="4">4 - Very good</option><option value="3">3 - Good</option><option value="2">2 - Fair</option><option value="1">1 - Poor</option></select></label><label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your review<textarea required minLength={5} maxLength={1000} rows={4} value={reviewText} onChange={e => setReviewText(e.target.value)} style={formInputStyle} /></label><p style={{ fontSize: 13, color: "#666" }}>Reviews are checked by the store before appearing publicly.</p>{reviewMessage && <p role="status">{reviewMessage}</p>}{!reviewMessage.startsWith("Thank you!") && <button disabled={submittingReview} type="submit" style={{ ...actionButtonStyle, width: "100%" }}>{submittingReview ? "Submitting..." : "Submit Review"}</button>}<button type="button" onClick={() => setReviewProduct(null)} style={{ ...actionButtonStyle, width: "100%", marginTop: 8, background: "#eee", color: "#171717" }}>Close</button></form></div>}
       {selectedProduct && <div role="dialog" aria-modal="true" aria-label="Place order" style={{ position: "fixed", inset: 0, zIndex: 20, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}>
         <form onSubmit={submitOrder} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 460, maxHeight: "90vh", overflowY: "auto", borderRadius: 12, padding: 22, boxSizing: "border-box" }}>
-          <h2 style={{ marginTop: 0 }}>Place Your Order</h2>
-          <p><strong>{selectedProduct.name}</strong></p>
-          <p>Price: ৳{Number(selectedProduct.price).toLocaleString("en-BD")}</p>
+          <h2 style={{ marginTop: 0 }}>{checkoutCart ? "Checkout Your Cart" : "Place Your Order"}</h2>
+          {checkoutCart ? <div>{Array.from(new Set(cart)).map((id) => { const item = products.find((p) => p.id === id); const qty = cart.filter((cartId) => cartId === id).length; return item ? <p key={id}><strong>{item.name}</strong> × {qty} — ৳{(Number(item.price) * qty).toLocaleString("en-BD")}</p> : null; })}</div> : <><p><strong>{selectedProduct.name}</strong></p><p>Price: ৳{Number(selectedProduct.price).toLocaleString("en-BD")}</p></>}
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your name<input required maxLength={80} value={orderName} onChange={e => setOrderName(e.target.value)} style={formInputStyle} /></label>
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Phone number<input required type="tel" maxLength={20} value={orderPhone} onChange={e => setOrderPhone(e.target.value)} style={formInputStyle} placeholder="01XXXXXXXXX" /></label>
           <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Delivery address<textarea required maxLength={500} value={orderAddress} onChange={e => setOrderAddress(e.target.value)} style={formInputStyle} rows={3} /></label>
-          <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Quantity<input required type="number" min="1" max="20" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} style={formInputStyle} /></label>
+          {!checkoutCart && <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Quantity<input required type="number" min="1" max="20" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} style={formInputStyle} /></label>
           <div style={{ display: "flex", gap: 8, marginBottom: 8 }}><input value={couponCode} onChange={e => { setCouponCode(e.target.value); setAppliedPromo(null); }} placeholder="Promo code (optional)" style={{ ...formInputStyle, flex: 1 }} /><button type="button" onClick={applyPromoCode} style={actionButtonStyle}>Apply</button></div>{couponMessage && <p role="status" style={{ fontSize: 13 }}>{couponMessage}</p>}{appliedPromo && <p style={{ fontSize: 13, color: "#176b45" }}>Applied: {appliedPromo.code} ({appliedPromo.discount_type === "percent" ? `${appliedPromo.discount_value}% off` : `৳${appliedPromo.discount_value} off`})</p>}
 
           <p style={{ fontSize: 13, color: "#666" }}>This is an order request, not a confirmed order. We will contact you to confirm availability and delivery charges. No online payment is collected on this website.</p>
@@ -249,7 +247,7 @@ export default function Storefront() {
         </form>
       </div>}
       <section style={{ background: "#fff", padding: "30px 5%", textAlign: "center" }}><h2>Track Your Order</h2><p>Enter your tracking code and the phone number used when ordering.</p><form onSubmit={trackOrder} style={{ display: "grid", gap: 8, maxWidth: 420, margin: "auto" }}><input required value={trackingCode} onChange={e => setTrackingCode(e.target.value)} placeholder="Tracking code" style={formInputStyle} /><input required type="tel" value={trackingPhone} onChange={e => setTrackingPhone(e.target.value)} placeholder="Order phone number" style={formInputStyle} /><button type="submit" style={actionButtonStyle}>Track Order</button></form>{trackingMessage && <p role="status">{trackingMessage}</p>}{trackingResult && <div style={{ margin: "16px auto", maxWidth: 420, padding: 14, background: "#f7f5f0", borderRadius: 8 }}><strong>{trackingResult.product_name}</strong><p>Quantity: {trackingResult.quantity}</p><p>Status: {trackingResult.status.toUpperCase()}</p><small>Placed: {new Date(trackingResult.created_at).toLocaleString()}</small></div>}</section>
-      <section style={{ background: "#fff", padding: "30px 5%", textAlign: "center" }}><h2>Returns & Exchanges</h2><p>For size exchanges, returns or refund questions, contact customer care before sending an item back. The team will confirm eligibility and next steps.</p><p>Customer Care: {phone}</p></section>
+      <section style={{ background: "#fff", padding: "30px 5%", textAlign: "center" }}><h2>Return Policy — Cash on Delivery</h2><p>If you receive your order and the product does not meet your expectations, you may refuse to accept the product at the time of delivery. In that case, you only need to pay the delivery charge; you do not have to pay for the product.</p><p>The product will be returned to SRV. OUTFITS through the delivery person. Please check the item before accepting it. Once an order is accepted, contact customer care for any later return or exchange request; approval and arrangements will be confirmed by our team.</p><p>Customer Care: {phone}</p></section>
       <section style={{ background: "#eee8d9", padding: "32px 5%", textAlign: "center" }}>
         <h2>Join Our Newsletter</h2>
         <p>Get updates about new arrivals and offers.</p>
