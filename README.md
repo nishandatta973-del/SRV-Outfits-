@@ -14,15 +14,18 @@ The supplied gold-on-black logo is stored in the repository as `srv-outfits-logo
 - Protected owner/admin product add and delete panel.
 - Owner-only logo replacement from the dashboard (uploads to Supabase Storage and updates the storefront logo).
 - Product name, category, description, price, image URL and owner-defined colour list.
+- Customer order-request checkout with name, phone, address and quantity.
+- Database-protected order records with catalogue price validation.
+- Owner order management with pending, confirmed, processing, shipped, delivered and cancelled statuses.
 - SEO metadata, `robots.txt` and `sitemap.xml` routes for Google Search Console.
 
 ## Important: not yet a live, complete shopping service
-This project is connected to the SRV. OUTFITS Netlify site and Supabase project. The current production URL is https://srv-outfits.netlify.app. GitHub contains the latest source, but Netlify currently has no deployment credits available, so newer commits may not appear on the live site until free credits become available again. The current code supports product browsing, category filters, product search, WhatsApp enquiry links, owner product management, customer account listing, and store contact settings. It does **not** yet implement a database-backed checkout/orders workflow, online collection of delivery charges, COD order confirmation, courier API integration, doorstep rejection/return processing, verified customer photo reviews and moderation, or Facebook/Instagram order integration. Do not treat WhatsApp enquiries as confirmed orders or accept online payments through this site.
+This project is connected to the SRV. OUTFITS Netlify site and Supabase project. The current production URL is https://srv-outfits.netlify.app. GitHub contains the latest source, but Netlify currently has no deployment credits available, so newer commits may not appear on the live site until free credits become available again. The current code supports product browsing, category filters, product search, WhatsApp enquiry links, owner product management, customer account listing, and store contact settings. A basic database-backed order-request form and owner order-management screen are now included in the source. They will not work until the new orders SQL section is run in Supabase and the updated site is deployed. Order requests are not automatically confirmed; the store must contact the customer to confirm availability and delivery charges. The project does **not** implement online payments, automatic delivery-fee collection, courier API integration, doorstep rejection/return processing, verified customer photo reviews and moderation, or Facebook/Instagram order integration. Do not accept online payments through this site.
 
 ## Run the site
 1. Install Node.js 20 or newer.
 2. Create a Supabase project at https://supabase.com.
-3. Run `supabase/schema.sql` in the Supabase SQL Editor (includes the logo settings table and public asset bucket policies).
+3. Run `supabase/schema.sql` in the Supabase SQL Editor for a fresh setup. For the existing live project, run only the new section beginning `-- Customer order requests` through the order trigger at the end of the file; do not rerun the earlier non-idempotent policies.
 4. Copy `.env.example` to `.env.local` and add your Supabase Project URL, anon key and eventual production URL.
 5. Enable Google provider in Supabase Authentication and configure Google OAuth credentials and redirect URLs.
 6. Run `npm install`, then `npm run dev`.
