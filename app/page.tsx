@@ -51,7 +51,7 @@ export default function Storefront() {
     <main style={{ minHeight: "100vh", background: "#f7f5f0", color: "#191919", fontFamily: "Arial, sans-serif" }}>
       <header style={{ background: "#171717", color: "white", padding: "18px 5%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
         <a href="/" style={{ display: "flex", alignItems: "center", gap: 12, color: "white", textDecoration: "none" }}>
-          <img src="/srv-outfits-logo.webp" alt="SRV Outfits" style={{ width: 54, height: 54, objectFit: "contain", borderRadius: 8 }} />
+          <img src="https://raw.githubusercontent.com/nishandatta973-del/SRV-Outfits-/main/srv-outfits-logo.webp" alt="SRV Outfits" style={{ width: 54, height: 54, objectFit: "contain", borderRadius: 8 }} />
           <strong style={{ letterSpacing: 2, fontSize: 20 }}>{storeName}</strong>
         </a>
         <a href={`tel:${phone}`} style={{ color: "#e4c47b", textDecoration: "none", fontWeight: 700 }}>Call: {phone}</a>
