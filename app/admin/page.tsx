@@ -11,6 +11,8 @@ const supabase = createClient(
 
 type Customer = { id: string; email: string | null; role: string; created_at: string };
 
+type Promo = { id: string; code: string; discount_type: "percent" | "fixed"; discount_value: number; starts_at: string; ends_at: string | null; active: boolean };
+
 type Review = { id: string; product_id: string; reviewer_name: string; rating: number; review_text: string; is_approved: boolean; created_at: string };
 
 type Order = { id: string; product_name: string; unit_price: number; quantity: number; customer_name: string; customer_phone: string; delivery_address: string; status: string; created_at: string };
@@ -44,6 +46,11 @@ export default function Admin() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [promos, setPromos] = useState<Promo[]>([]);
+  const [promoCode, setPromoCode] = useState("");
+  const [promoType, setPromoType] = useState<"percent" | "fixed">("percent");
+  const [promoValue, setPromoValue] = useState("");
+  const [promoEndsAt, setPromoEndsAt] = useState("");
   const [storeName, setStoreName] = useState("SRV. OUTFITS");
   const [contactPhone, setContactPhone] = useState("01827668175");
   const [contactEmail, setContactEmail] = useState("");
@@ -89,6 +96,27 @@ export default function Admin() {
       return;
     }
     setCustomers(data || []);
+  }
+
+  async function loadPromos() {
+    const { data, error } = await supabase.from("promo_codes").select("*").order("created_at", { ascending: false });
+    if (error) { setMessage("Could not load promo codes: " + error.message); return; }
+    setPromos(data || []);
+  }
+
+  async function addPromo(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const value = Number(promoValue);
+    if (!Number.isFinite(value) || value <= 0 || (promoType === "percent" && value > 90)) { setMessage("Enter a valid discount value. Percentage must be 1–90."); return; }
+    const { error } = await supabase.from("promo_codes").insert({ code: promoCode.trim().toUpperCase(), discount_type: promoType, discount_value: value, ends_at: promoEndsAt ? new Date(promoEndsAt).toISOString() : null, active: true });
+    if (error) { setMessage("Could not create promo code: " + error.message); return; }
+    setMessage("Promo code created."); setPromoCode(""); setPromoValue(""); setPromoEndsAt(""); await loadPromos();
+  }
+
+  async function togglePromo(promo: Promo) {
+    const { error } = await supabase.from("promo_codes").update({ active: !promo.active }).eq("id", promo.id);
+    if (error) { setMessage("Could not update promo code: " + error.message); return; }
+    await loadPromos();
   }
 
   async function loadReviews() {
@@ -166,7 +194,7 @@ export default function Admin() {
 
     if (!error && data && ["owner", "admin"].includes(data.role)) {
       setAllowed(true);
-      await Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders(), loadReviews()]);
+      await Promise.all([loadProducts(), loadCustomers(), loadSettings(), loadOrders(), loadReviews(), loadPromos()]);
     } else {
       setAllowed(false);
     }
@@ -266,7 +294,7 @@ export default function Admin() {
     );
   }
 
-  const menu = ["Dashboard", "Products", "Orders", "Reviews", "Customers", "Settings"];
+  const menu = ["Dashboard", "Products", "Orders", "Reviews", "Promotions", "Customers", "Settings"];
 
   return (
     <main style={{
@@ -480,6 +508,22 @@ export default function Admin() {
                 </article>;
               })}
             </div>}
+          </>
+        )}
+
+        {active === "Promotions" && (
+          <>
+            <h2>Promo Codes & Offers</h2>
+            <form onSubmit={addPromo} style={{ display: "grid", gap: 10, maxWidth: 460 }}>
+              <input required minLength={3} maxLength={30} placeholder="Promo code (e.g. WELCOME10)" value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} style={inputStyle} />
+              <select value={promoType} onChange={e => setPromoType(e.target.value as "percent" | "fixed")} style={inputStyle}><option value="percent">Percentage discount</option><option value="fixed">Fixed amount (৳)</option></select>
+              <input required type="number" min="1" max={promoType === "percent" ? "90" : undefined} step="0.01" placeholder={promoType === "percent" ? "Discount percent" : "Discount amount in BDT"} value={promoValue} onChange={e => setPromoValue(e.target.value)} style={inputStyle} />
+              <label>Expiry (optional)<input type="datetime-local" value={promoEndsAt} onChange={e => setPromoEndsAt(e.target.value)} style={inputStyle} /></label>
+              <button type="submit" style={buttonStyle}>Create Promo Code</button>
+            </form>
+            {message && <p>{message}</p>}
+            <h3>Existing codes</h3>
+            {promos.length === 0 ? <p>No promo codes yet.</p> : promos.map(promo => <article key={promo.id} style={{ border: "1px solid #ddd", borderRadius: 8, padding: 12, marginBottom: 10 }}><strong>{promo.code}</strong><p>{promo.discount_type === "percent" ? `${promo.discount_value}% off` : `৳${promo.discount_value} off`} · {promo.active ? "Active" : "Disabled"}</p><p>Expires: {promo.ends_at ? new Date(promo.ends_at).toLocaleString() : "No expiry"}</p><button onClick={() => togglePromo(promo)} style={buttonStyle}>{promo.active ? "Disable" : "Enable"}</button></article>)}
           </>
         )}
 
