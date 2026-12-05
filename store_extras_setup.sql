@@ -182,7 +182,8 @@ declare
   item_count integer := 0;
   coupon_for_line text;
 begin
-  if jsonb_typeof(p_items) <> 'array'
+  if p_items is null
+     or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 30
      or char_length(trim(p_customer_name)) not between 2 and 80
