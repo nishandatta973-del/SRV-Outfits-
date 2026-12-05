@@ -15,7 +15,7 @@ type Promo = { id: string; code: string; discount_type: "percent" | "fixed"; dis
 
 type Review = { id: string; product_id: string; reviewer_name: string; rating: number; review_text: string; is_approved: boolean; created_at: string };
 
-type Order = { id: string; product_name: string; unit_price: number; quantity: number; customer_name: string; customer_phone: string; delivery_address: string; status: string; created_at: string };
+type Order = { id: string; product_name: string; unit_price: number; quantity: number; customer_name: string; customer_phone: string; delivery_address: string; status: string; created_at: string; tracking_code?: string; discount_amount?: number; total_amount?: number };
 
 type Product = {
   id: string;
@@ -565,7 +565,7 @@ export default function Admin() {
                     <p>Phone: <a href={"tel:" + order.customer_phone}>{order.customer_phone}</a></p>
                     <p>Address: {order.delivery_address}</p>
                     <p>Quantity: {order.quantity}</p>
-                    <p>Product total: ৳{(Number(order.unit_price) * order.quantity).toLocaleString("en-BD")}</p>
+                    <p>Tracking code: <strong>{order.tracking_code || "Not generated"}</strong></p><p>Subtotal: ৳{(Number(order.unit_price) * order.quantity).toLocaleString("en-BD")}</p>{Number(order.discount_amount || 0) > 0 && <p>Discount: −৳{Number(order.discount_amount).toLocaleString("en-BD")}</p>}<p><strong>Total: ৳{Number(order.total_amount ?? (Number(order.unit_price) * order.quantity)).toLocaleString("en-BD")}</strong></p>
                     <label style={{ display: "grid", gap: 6, maxWidth: 260 }}>Order status
                       <select value={order.status} onChange={(e) => updateOrderStatus(order.id, e.target.value)} style={inputStyle}>
                         <option value="pending">Pending</option>
