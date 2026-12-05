@@ -33,6 +33,11 @@ export default function Storefront() {
   const [orderQuantity, setOrderQuantity] = useState("1");
   const [orderMessage, setOrderMessage] = useState("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [cart, setCart] = useState<string[]>([]);
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [showCart, setShowCart] = useState(false);
+  const [showWishlist, setShowWishlist] = useState(false);
+  const [zoomImage, setZoomImage] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -117,7 +122,7 @@ export default function Storefront() {
           <img src="https://raw.githubusercontent.com/nishandatta973-del/SRV-Outfits-/main/srv-outfits-logo.webp" alt="SRV Outfits" style={{ width: 54, height: 54, objectFit: "contain", borderRadius: 8 }} />
           <strong style={{ letterSpacing: 2, fontSize: 20 }}>{storeName}</strong>
         </a>
-        <a href={`tel:${phone}`} style={{ color: "#e4c47b", textDecoration: "none", fontWeight: 700 }}>Call: {phone}</a>
+        <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}><button onClick={() => { setShowWishlist(true); setShowCart(false); }} style={headerButtonStyle}>♡ Wishlist ({wishlist.length})</button><button onClick={() => { setShowCart(true); setShowWishlist(false); }} style={headerButtonStyle}>🛒 Cart ({cart.length})</button><a href={`tel:${phone}`} style={{ color: "#e4c47b", textDecoration: "none", fontWeight: 700 }}>Call: {phone}</a></div>
       </header>
 
       <section style={{ background: "linear-gradient(120deg,#171717,#393126)", color: "white", padding: "70px 7%", textAlign: "center" }}>
@@ -142,14 +147,14 @@ export default function Storefront() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 22 }}>
             {shown.map((product) => (
               <article key={product.id} style={{ background: "white", borderRadius: 10, overflow: "hidden", boxShadow: "0 5px 20px #0000000d" }}>
-                {product.image_url ? <img src={product.image_url} alt={product.name} style={{ width: "100%", height: 250, objectFit: "cover", background: "#eee" }} /> : <div style={{ height: 250, display: "grid", placeItems: "center", background: "#eee", color: "#777" }}>SRV. OUTFITS</div>}
+                {product.image_url ? <img onClick={() => setZoomImage(product.image_url)} src={product.image_url} alt={product.name} style={{ width: "100%", height: 250, objectFit: "cover", background: "#eee", cursor: "zoom-in" }} /> : <div style={{ height: 250, display: "grid", placeItems: "center", background: "#eee", color: "#777" }}>SRV. OUTFITS</div>}
                 <div style={{ padding: 16 }}>
                   <small style={{ color: "#98783c" }}>{product.category}</small>
                   <h3 style={{ margin: "8px 0" }}>{product.name}</h3>
                   {product.description && <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5 }}>{product.description}</p>}
                   <strong style={{ fontSize: 19 }}>৳{Number(product.price).toLocaleString("en-BD")}</strong>
                   {product.colors?.length ? <p style={{ color: "#666", fontSize: 13 }}>Colors: {product.colors.join(", ")}</p> : null}
-                  <button type="button" onClick={() => { setSelectedProduct(product); setOrderMessage(""); }} style={{ display: "block", width: "100%", textAlign: "center", marginTop: 14, background: "#171717", color: "white", padding: 11, border: 0, borderRadius: 5, cursor: "pointer" }}>Order Now</button>
+                  <div style={{ display: "flex", gap: 8, marginTop: 14 }}><button type="button" onClick={() => setCart((old) => [...old, product.id])} style={{ ...actionButtonStyle, flex: 1 }}>Add to Cart</button><button type="button" aria-label="Add to wishlist" onClick={() => setWishlist((old) => old.includes(product.id) ? old.filter((id) => id !== product.id) : [...old, product.id])} style={{ ...actionButtonStyle, background: wishlist.includes(product.id) ? "#ead8ad" : "#f3f0e8", color: "#171717" }}>{wishlist.includes(product.id) ? "♥" : "♡"}</button></div><button type="button" onClick={() => { setSelectedProduct(product); setOrderMessage(""); }} style={{ display: "block", width: "100%", textAlign: "center", marginTop: 9, background: "#171717", color: "white", padding: 11, border: 0, borderRadius: 5, cursor: "pointer" }}>Order Now</button>
                   <a href={`https://wa.me/88${phone.replace(/\D/g, "")}?text=${encodeURIComponent("Hello, I am interested in " + product.name)}`} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", marginTop: 9, background: "#eee", color: "#171717", padding: 10, borderRadius: 5, textDecoration: "none" }}>Ask on WhatsApp</a>
                 </div>
               </article>
@@ -158,6 +163,8 @@ export default function Storefront() {
         )}
       </section>
 
+      {zoomImage && <div onClick={() => setZoomImage(null)} role="dialog" aria-label="Product image zoom" style={{ position: "fixed", inset: 0, zIndex: 40, background: "#000e", display: "grid", placeItems: "center", padding: 18, cursor: "zoom-out" }}><button onClick={() => setZoomImage(null)} style={{ position: "absolute", top: 18, right: 18, fontSize: 26, background: "white", border: 0, borderRadius: 30, width: 42, height: 42 }}>×</button><img src={zoomImage} alt="Zoomed product" style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain" }} /></div>}
+      {(showCart || showWishlist) && <div role="dialog" aria-modal="true" style={{ position: "fixed", inset: 0, zIndex: 30, background: "#0009", display: "flex", justifyContent: "flex-end" }}><section style={{ background: "white", color: "#171717", width: "min(420px, 94vw)", height: "100%", overflowY: "auto", padding: 22, boxSizing: "border-box" }}><button onClick={() => { setShowCart(false); setShowWishlist(false); }} style={{ float: "right", padding: 8 }}>Close ×</button><h2>{showCart ? "Your Shopping Cart" : "Your Wishlist"}</h2>{(showCart ? cart : wishlist).length === 0 ? <p>No items yet.</p> : (showCart ? cart : wishlist).map((id, index) => { const item = products.find((p) => p.id === id); return item ? <article key={id + index} style={{ borderBottom: "1px solid #ddd", padding: "12px 0" }}><strong>{item.name}</strong><p>৳{Number(item.price).toLocaleString("en-BD")}</p>{showCart && <button onClick={() => { setSelectedProduct(item); setShowCart(false); setOrderMessage(""); }} style={actionButtonStyle}>Checkout this item</button>}<button onClick={() => showCart ? setCart((old) => old.filter((_, i) => i !== index)) : setWishlist((old) => old.filter((x) => x !== id))} style={{ marginLeft: 8, padding: 8 }}>Remove</button></article> : null; })}</section></div>}
       {selectedProduct && <div role="dialog" aria-modal="true" aria-label="Place order" style={{ position: "fixed", inset: 0, zIndex: 20, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}>
         <form onSubmit={submitOrder} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 460, maxHeight: "90vh", overflowY: "auto", borderRadius: 12, padding: 22, boxSizing: "border-box" }}>
           <h2 style={{ marginTop: 0 }}>Place Your Order</h2>
@@ -182,6 +189,7 @@ export default function Storefront() {
         </form>
         {newsletterMessage && <p role="status">{newsletterMessage}</p>}
       </section>
+      <a href={`https://wa.me/88${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp" style={{ position: "fixed", right: 18, bottom: 18, zIndex: 10, background: "#176b45", color: "white", padding: "13px 17px", borderRadius: 30, textDecoration: "none", boxShadow: "0 4px 16px #0003", fontWeight: 700 }}>WhatsApp Chat</a>
       <footer style={{ background: "#171717", color: "#ddd", textAlign: "center", padding: "28px 15px", marginTop: 35 }}>
         <strong style={{ color: "#e4c47b", letterSpacing: 2 }}>{storeName}</strong>
         <p style={{ margin: "10px 0" }}>Customer Care: {phone}</p>
@@ -195,3 +203,6 @@ export default function Storefront() {
 }
 
 const formInputStyle = { width: "100%", padding: 11, border: "1px solid #ccc", borderRadius: 6, boxSizing: "border-box" as const, font: "inherit" };
+
+const headerButtonStyle = { background: "transparent", border: "1px solid #d7b66e", color: "#fff", padding: "9px 12px", borderRadius: 6, cursor: "pointer" };
+const actionButtonStyle = { background: "#171717", color: "white", border: 0, padding: "10px 12px", borderRadius: 6, cursor: "pointer" };
