@@ -30,6 +30,8 @@ export default function Admin() {
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [storeName, setStoreName] = useState("SRV. OUTFITS");
+  const [contactPhone, setContactPhone] = useState("01827668175");
   const [message, setMessage] = useState("");
 
   const [name, setName] = useState("");
@@ -66,6 +68,28 @@ export default function Admin() {
     setCustomers(data || []);
   }
 
+  async function loadSettings() {
+    const { data, error } = await supabase.from("site_settings").select("key,value");
+    if (error) {
+      setMessage("Could not load settings: " + error.message);
+      return;
+    }
+    for (const item of data || []) {
+      if (item.key === "store_name") setStoreName(item.value);
+      if (item.key === "contact_phone") setContactPhone(item.value);
+    }
+  }
+
+  async function saveSettings(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setMessage("Saving settings...");
+    const { error } = await supabase.from("site_settings").upsert([
+      { key: "store_name", value: storeName.trim(), updated_at: new Date().toISOString() },
+      { key: "contact_phone", value: contactPhone.trim(), updated_at: new Date().toISOString() }
+    ], { onConflict: "key" });
+    setMessage(error ? "Error: " + error.message : "Store settings saved successfully!");
+  }
+
   async function checkUser(currentUser: any) {
     setUser(currentUser);
 
@@ -83,7 +107,7 @@ export default function Admin() {
 
     if (!error && data && ["owner", "admin"].includes(data.role)) {
       setAllowed(true);
-      await Promise.all([loadProducts(), loadCustomers()]);
+      await Promise.all([loadProducts(), loadCustomers(), loadSettings()]);
     } else {
       setAllowed(false);
     }
@@ -354,10 +378,48 @@ export default function Admin() {
           </>
         )}
 
-        {["Orders", "Customers", "Settings"].includes(active) && (
+        {active === "Customers" && (
           <>
-            <h2>{active}</h2>
-            <p>{active} management section coming soon.</p>
+            <h2>Customer Management</h2>
+            <p>Registered accounts: {customers.length}</p>
+            {message && <p>{message}</p>}
+            {customers.length === 0 ? <p>No registered customers found yet.</p> : (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
+                  <thead><tr><th style={cellStyle}>Email</th><th style={cellStyle}>Role</th><th style={cellStyle}>Joined</th></tr></thead>
+                  <tbody>{customers.map((customer) => (
+                    <tr key={customer.id}>
+                      <td style={cellStyle}>{customer.email || "No email"}</td>
+                      <td style={cellStyle}>{customer.role}</td>
+                      <td style={cellStyle}>{new Date(customer.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
+
+        {active === "Orders" && (
+          <>
+            <h2>Order Management</h2>
+            <p>Order tracking is not connected yet. Checkout and an orders database table still need to be added.</p>
+          </>
+        )}
+
+        {active === "Settings" && (
+          <>
+            <h2>Store Settings</h2>
+            <form onSubmit={saveSettings} style={{ display: "grid", gap: "12px", maxWidth: "500px" }}>
+              <label>Store Name
+                <input required value={storeName} onChange={(e) => setStoreName(e.target.value)} style={inputStyle} />
+              </label>
+              <label>Customer Care Phone
+                <input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} style={inputStyle} />
+              </label>
+              <button type="submit" style={buttonStyle}>Save Settings</button>
+            </form>
+            {message && <p>{message}</p>}
           </>
         )}
       </section>
