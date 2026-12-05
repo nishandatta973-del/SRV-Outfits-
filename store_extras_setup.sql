@@ -10,6 +10,8 @@ alter table public.products
   add column if not exists sale_price numeric(12,2),
   add column if not exists sale_ends_at timestamptz;
 
+alter table public.products add column if not exists image_urls text[] not null default '{}';
+
 -- Promo codes are configured by the owner. Public users can only read currently active codes.
 create table if not exists public.promo_codes (
   id uuid primary key default gen_random_uuid(),
