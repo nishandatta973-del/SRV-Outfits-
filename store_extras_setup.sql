@@ -42,6 +42,9 @@ end $$;
 
 -- Optional order tracking code; customers can use this with their phone number.
 alter table public.orders add column if not exists tracking_code text;
+alter table public.orders add column if not exists coupon_code text;
+alter table public.orders add column if not exists discount_amount numeric(12,2) not null default 0;
+alter table public.orders add column if not exists total_amount numeric(12,2);
 update public.orders set tracking_code = upper(substr(replace(gen_random_uuid()::text,'-',''),1,10))
 where tracking_code is null;
 alter table public.orders alter column tracking_code set default upper(substr(replace(gen_random_uuid()::text,'-',''),1,10));
@@ -61,3 +64,52 @@ as $$
 $$;
 revoke all on function public.track_store_order(text,text) from public;
 grant execute on function public.track_store_order(text,text) to anon, authenticated;
+
+
+-- Use the current flash-sale price and validate promo codes on the database,
+-- so a browser cannot choose its own product price or discount.
+create or replace function public.set_order_product_snapshot()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  chosen_product public.products%rowtype;
+  promo public.promo_codes%rowtype;
+  base_price numeric(12,2);
+begin
+  select * into chosen_product from public.products
+  where id = new.product_id and published = true;
+  if not found then raise exception 'This product is no longer available.'; end if;
+
+  base_price := chosen_product.price;
+  if chosen_product.sale_price is not null
+     and chosen_product.sale_price > 0
+     and chosen_product.sale_price < chosen_product.price
+     and (chosen_product.sale_ends_at is null or chosen_product.sale_ends_at > now()) then
+    base_price := chosen_product.sale_price;
+  end if;
+
+  new.product_name := chosen_product.name;
+  new.unit_price := base_price;
+  new.status := 'pending';
+  new.discount_amount := 0;
+
+  if new.coupon_code is not null and trim(new.coupon_code) <> '' then
+    select * into promo from public.promo_codes
+    where code = upper(trim(new.coupon_code))
+      and active = true and starts_at <= now()
+      and (ends_at is null or ends_at > now());
+    if not found then raise exception 'This promo code is invalid or expired.'; end if;
+    if promo.discount_type = 'percent' then
+      new.discount_amount := round((base_price * new.quantity) * promo.discount_value / 100, 2);
+    else
+      new.discount_amount := least(base_price * new.quantity, promo.discount_value);
+    end if;
+  end if;
+
+  new.total_amount := greatest(0, (base_price * new.quantity) - new.discount_amount);
+  return new;
+end;
+$$;
