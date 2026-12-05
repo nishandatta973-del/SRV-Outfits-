@@ -26,6 +26,13 @@ export default function Storefront() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [orderName, setOrderName] = useState("");
+  const [orderPhone, setOrderPhone] = useState("");
+  const [orderAddress, setOrderAddress] = useState("");
+  const [orderQuantity, setOrderQuantity] = useState("1");
+  const [orderMessage, setOrderMessage] = useState("");
+  const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
     async function loadStore() {
@@ -43,6 +50,39 @@ export default function Storefront() {
     }
     loadStore();
   }, []);
+
+  async function submitOrder(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!selectedProduct) return;
+    const quantity = Number(orderQuantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      setOrderMessage("Please choose a quantity from 1 to 20.");
+      return;
+    }
+    setSubmittingOrder(true);
+    setOrderMessage("Submitting your order request...");
+    const { error } = await supabase.from("orders").insert({
+      product_id: selectedProduct.id,
+      product_name: selectedProduct.name,
+      unit_price: selectedProduct.price,
+      quantity,
+      customer_name: orderName.trim(),
+      customer_phone: orderPhone.trim(),
+      delivery_address: orderAddress.trim(),
+      status: "pending"
+    });
+    setSubmittingOrder(false);
+    if (error) {
+      setOrderMessage("Order could not be submitted. Please contact us by phone or WhatsApp.");
+      return;
+    }
+    setOrderMessage("Your order request has been received. We will contact you to confirm the order and delivery charge.");
+    setOrderName("");
+    setOrderPhone("");
+    setOrderAddress("");
+    setOrderQuantity("1");
+    setSelectedProduct(null);
+  }
 
   const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((p) => p.category).filter(Boolean)))], [products]);
   const shown = products.filter((p) => (category === "All" || p.category === category) && (p.name.toLowerCase().includes(search.toLowerCase()) || (p.description || "").toLowerCase().includes(search.toLowerCase())));
@@ -86,7 +126,8 @@ export default function Storefront() {
                   {product.description && <p style={{ color: "#666", fontSize: 14, lineHeight: 1.5 }}>{product.description}</p>}
                   <strong style={{ fontSize: 19 }}>৳{Number(product.price).toLocaleString("en-BD")}</strong>
                   {product.colors?.length ? <p style={{ color: "#666", fontSize: 13 }}>Colors: {product.colors.join(", ")}</p> : null}
-                  <a href={`https://wa.me/88${phone.replace(/\D/g, "")}?text=${encodeURIComponent("Hello, I am interested in " + product.name)}`} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", marginTop: 14, background: "#171717", color: "white", padding: 11, borderRadius: 5, textDecoration: "none" }}>Order on WhatsApp</a>
+                  <button type="button" onClick={() => { setSelectedProduct(product); setOrderMessage(""); }} style={{ display: "block", width: "100%", textAlign: "center", marginTop: 14, background: "#171717", color: "white", padding: 11, border: 0, borderRadius: 5, cursor: "pointer" }}>Order Now</button>
+                  <a href={`https://wa.me/88${phone.replace(/\D/g, "")}?text=${encodeURIComponent("Hello, I am interested in " + product.name)}`} target="_blank" rel="noreferrer" style={{ display: "block", textAlign: "center", marginTop: 9, background: "#eee", color: "#171717", padding: 10, borderRadius: 5, textDecoration: "none" }}>Ask on WhatsApp</a>
                 </div>
               </article>
             ))}
@@ -94,6 +135,21 @@ export default function Storefront() {
         )}
       </section>
 
+      {selectedProduct && <div role="dialog" aria-modal="true" aria-label="Place order" style={{ position: "fixed", inset: 0, zIndex: 20, background: "#0009", display: "grid", placeItems: "center", padding: 16 }}>
+        <form onSubmit={submitOrder} style={{ background: "white", color: "#191919", width: "100%", maxWidth: 460, maxHeight: "90vh", overflowY: "auto", borderRadius: 12, padding: 22, boxSizing: "border-box" }}>
+          <h2 style={{ marginTop: 0 }}>Place Your Order</h2>
+          <p><strong>{selectedProduct.name}</strong></p>
+          <p>Price: ৳{Number(selectedProduct.price).toLocaleString("en-BD")}</p>
+          <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Your name<input required maxLength={80} value={orderName} onChange={e => setOrderName(e.target.value)} style={formInputStyle} /></label>
+          <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Phone number<input required type="tel" maxLength={20} value={orderPhone} onChange={e => setOrderPhone(e.target.value)} style={formInputStyle} placeholder="01XXXXXXXXX" /></label>
+          <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Delivery address<textarea required maxLength={500} value={orderAddress} onChange={e => setOrderAddress(e.target.value)} style={formInputStyle} rows={3} /></label>
+          <label style={{ display: "grid", gap: 6, marginBottom: 12 }}>Quantity<input required type="number" min="1" max="20" value={orderQuantity} onChange={e => setOrderQuantity(e.target.value)} style={formInputStyle} /></label>
+          <p style={{ fontSize: 13, color: "#666" }}>This is an order request, not a confirmed order. We will contact you to confirm availability and delivery charges. No online payment is collected on this website.</p>
+          {orderMessage && <p role="status" style={{ fontSize: 14 }}>{orderMessage}</p>}
+          <button disabled={submittingOrder} type="submit" style={{ width: "100%", padding: 13, border: 0, borderRadius: 6, background: "#171717", color: "white", cursor: "pointer" }}>{submittingOrder ? "Submitting..." : "Submit Order Request"}</button>
+          <button type="button" onClick={() => setSelectedProduct(null)} style={{ width: "100%", padding: 12, marginTop: 8, border: "1px solid #ccc", borderRadius: 6, background: "white", cursor: "pointer" }}>Close</button>
+        </form>
+      </div>}
       <footer style={{ background: "#171717", color: "#ddd", textAlign: "center", padding: "28px 15px", marginTop: 35 }}>
         <strong style={{ color: "#e4c47b", letterSpacing: 2 }}>{storeName}</strong>
         <p style={{ margin: "10px 0" }}>Customer Care: {phone}</p>
@@ -105,3 +161,5 @@ export default function Storefront() {
     </main>
   );
 }
+
+const formInputStyle = { width: "100%", padding: 11, border: "1px solid #ccc", borderRadius: 6, boxSizing: "border-box" as const, font: "inherit" };
