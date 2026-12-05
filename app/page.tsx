@@ -35,6 +35,21 @@ export default function Storefront() {
   const [submittingOrder, setSubmittingOrder] = useState(false);
 
   useEffect(() => {
+    try {
+      setCart(JSON.parse(localStorage.getItem("srv-cart") || "[]"));
+      setWishlist(JSON.parse(localStorage.getItem("srv-wishlist") || "[]"));
+    } catch { setCart([]); setWishlist([]); }
+  }, []);
+
+  useEffect(() => { localStorage.setItem("srv-cart", JSON.stringify(cart)); }, [cart]);
+  useEffect(() => { localStorage.setItem("srv-wishlist", JSON.stringify(wishlist)); }, [wishlist]);
+
+  function addToCart(id: string) { setCart((old) => [...old, id]); }
+  function toggleWishlist(id: string) {
+    setWishlist((old) => old.includes(id) ? old.filter((item) => item !== id) : [...old, id]);
+  }
+
+  useEffect(() => {
     async function loadStore() {
       const [{ data: productData }, { data: settings }] = await Promise.all([
         supabase.from("products").select("id,name,category,description,price,image_url,colors").eq("published", true).order("created_at", { ascending: false }),
