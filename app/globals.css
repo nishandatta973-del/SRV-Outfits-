@@ -73,3 +73,70 @@ a {
   margin-top: 15px;
   color: #c5a66b;
 }
+
+/* Modern tap feedback for buttons and clickable links */
+button,
+a,
+input[type="submit"],
+input[type="button"],
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease,
+    background-color 160ms ease;
+}
+
+button,
+input[type="submit"],
+input[type="button"],
+[role="button"] {
+  cursor: pointer;
+}
+
+button:hover,
+a:hover,
+input[type="submit"]:hover,
+input[type="button"]:hover,
+[role="button"]:hover {
+  filter: brightness(1.08);
+}
+
+button:active,
+a:active,
+input[type="submit"]:active,
+input[type="button"]:active,
+[role="button"]:active {
+  transform: scale(0.96);
+  filter: brightness(0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+button:focus-visible,
+a:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="button"]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid #d7b66e;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  input[type="submit"],
+  input[type="button"],
+  [role="button"] {
+    transition: none;
+  }
+
+  button:active,
+  a:active,
+  input[type="submit"]:active,
+  input[type="button"]:active,
+  [role="button"]:active {
+    transform: none;
+  }
+}
+
