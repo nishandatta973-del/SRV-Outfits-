@@ -20,7 +20,8 @@ The repository contains the latest source for the SRV. OUTFITS storefront and ow
 
 ## Owner dashboard features in source
 - Google sign-in and owner/admin access check.
-- Add, hide, publish and delete products.
+- Add, hide, publish and delete products; upload multiple product photos directly from a phone or computer to the public product-image bucket.
+- Enter real size measurements, fabric composition, fit notes, care instructions and model sizing notes before publishing.
 - Enter product size/fabric/care/model/video/image-gallery details and sale prices.
 - View customer accounts and order requests; update order statuses.
 - Approve, hide and delete customer reviews.
@@ -48,7 +49,7 @@ The latest storefront and admin code expects the columns and functions from `sto
 - Do not upgrade to a paid plan just to follow these instructions. Wait for free credits to reset if staying with Netlify.
 
 ## Features that still need external setup or confirmation
-- Online payments (bKash/Nagad/Rocket/cards): requires an approved merchant account, gateway onboarding and private credentials. An authorized adult should handle merchant onboarding and credentials. No online payment is collected by the current site.
+- Online payments are not active yet. A supported provider (for example, bKash or SSLCOMMERZ) must be selected and an approved merchant account must be opened. An authorized adult should handle onboarding and private credentials; never place secret credentials in browser code or share them in chat.
 - Courier API integration and automated delivery fee collection.
 - Published COD refusal policy: if a customer does not want the item at delivery, they may refuse the item and pay only the delivery charge. Requests after accepting delivery must be discussed with customer care.
 - Product measurements, fabric composition, model measurements, photos, videos and sale details must be supplied accurately by the store owner. Do not invent these details or customer reviews.
