@@ -37,7 +37,7 @@ Run these standalone SQL files in Supabase SQL Editor if not already completed:
 3. `reviews_setup.sql` — customer reviews and moderation.
 4. `store_extras_setup.sql` — product detail/gallery columns, sale prices, promo codes, order tracking code and secure order total calculation.
 
-The latest storefront and admin code expects the columns and functions from `store_extras_setup.sql`. Run it before using product detail fields, promo codes or order tracking.
+The latest storefront and admin code expects the columns and functions from `store_extras_setup.sql`. Run it before using product detail fields, promo codes or order tracking. The existing database check showed that the products and orders tables exist, but the promo-code table and the three order RPC functions were missing.
 
 ## Setup and deployment notes
 - Netlify production site: https://srv-outfits.netlify.app
@@ -48,12 +48,12 @@ The latest storefront and admin code expects the columns and functions from `sto
 - Netlify previously showed the Free team's deployment credits as exhausted. Commits to GitHub do not automatically mean the live site has updated. Verify a successful production deploy before announcing new features publicly.
 - Do not upgrade to a paid plan just to follow these instructions. Wait for free credits to reset if staying with Netlify.
 
-## Features that still need external setup or confirmation
-- Online payments are not active yet. A supported provider (for example, bKash or SSLCOMMERZ) must be selected and an approved merchant account must be opened. An authorized adult should handle onboarding and private credentials; never place secret credentials in browser code or share them in chat.
-- Courier API integration and automated delivery fee collection.
-- Published COD refusal policy: if a customer does not want the item at delivery, they may refuse the item and pay only the delivery charge. Requests after accepting delivery must be discussed with customer care.
-- Product measurements, fabric composition, model measurements, photos, videos and sale details must be supplied accurately by the store owner. Do not invent these details or customer reviews.
-- Multi-item cart checkout uses the `submit_store_cart` RPC added in `store_extras_setup.sql`.
+## Current operating limits and owner tasks
+- **Payments are Cash on Delivery (COD) only.** The website does not collect online payments; an order is a request until the store contacts the customer and confirms availability and delivery charges.
+- Courier booking, live shipment updates and automatic delivery-fee calculation are not integrated. The store must arrange delivery and confirm the charge manually.
+- The storefront displays the COD refusal and later return/exchange policy. The store should make sure the delivery team follows that policy consistently.
+- Product measurements, fabric composition, model information, photos, videos and sale details must be entered accurately by the store owner. Do not invent product details or customer reviews.
+- Multi-item cart checkout uses the `submit_store_cart` RPC added in `store_extras_setup.sql`; each cart line receives its own tracking code.
 
 ## Local development
 1. Install Node.js 20 or newer.
