@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  metadataBase: new URL("https://srv-outfits.netlify.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://srv-outfits.netlify.app"),
   title: {
     default: "SRV. OUTFITS | Style, Comfort & Confidence",
     template: "%s | SRV. OUTFITS",
@@ -12,7 +12,7 @@ export const metadata = {
   openGraph: {
     title: "SRV. OUTFITS | Style, Comfort & Confidence",
     description: "Discover outfits made to bring confidence to every day. Cash on Delivery order requests available.",
-    url: "https://srv-outfits.netlify.app",
+    url: process.env.NEXT_PUBLIC_SITE_URL || "https://srv-outfits.netlify.app",
     siteName: "SRV. OUTFITS",
     type: "website",
     images: ["https://raw.githubusercontent.com/nishandatta973-del/SRV-Outfits-/main/srv-outfits-logo.webp"],
