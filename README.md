@@ -37,7 +37,7 @@ Run these standalone SQL files in Supabase SQL Editor if not already completed:
 3. `reviews_setup.sql` — customer reviews and moderation.
 4. `store_extras_setup.sql` — product detail/gallery columns, sale prices, promo codes, order tracking code and secure order total calculation.
 
-The latest storefront and admin code expects the columns and functions from `store_extras_setup.sql`. Run it before using product detail fields, promo codes or order tracking. The existing database check showed that the products and orders tables exist, but the promo-code table and the three order RPC functions were missing.
+The latest storefront and admin code expects the columns and functions from `store_extras_setup.sql`. Run it before using product detail fields, promo codes or order tracking. The owner later reported that the Supabase setup and read-only verification checks completed successfully. Do not rerun setup scripts unless a new missing-table or missing-function error is confirmed.
 
 ## Setup and deployment notes
 - Netlify production site: https://srv-outfits.netlify.app
@@ -45,8 +45,10 @@ The latest storefront and admin code expects the columns and functions from `sto
 - Supabase project ref: `jxrrutnapynkqiqklmas`
 - Environment variables already configured in Netlify: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 - Keep the Supabase service-role key private; never place it in browser code or share it in chat.
-- Netlify previously showed the Free team's deployment credits as exhausted. Commits to GitHub do not automatically mean the live site has updated. Verify a successful production deploy before announcing new features publicly.
-- Do not upgrade to a paid plan just to follow these instructions. Wait for free credits to reset if staying with Netlify.
+- Netlify previously paused production deploys because its remaining operational credits cannot be spent on production deploys. The existing published Netlify site remains live, but new GitHub commits are not live there.
+- Cloudflare Workers deployment is being prepared with the OpenNext adapter. In Cloudflare Workers Builds, connect this GitHub repository and the `main` branch, set build command to `npx opennextjs-cloudflare build`, and deploy command to `npx opennextjs-cloudflare deploy`.
+- Add these public build variables in Cloudflare Workers Builds: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SITE_URL` (use the final `*.workers.dev` address after Cloudflare assigns it). The Supabase anon/publishable key is intended for browser use; never add the service-role key.
+- Do not upgrade Netlify or buy Cloudflare add-ons just to follow these instructions. A Cloudflare account and GitHub authorization are still required before a deployment can be launched.
 
 ## Current operating limits and owner tasks
 - **Payments are Cash on Delivery (COD) only.** The website does not collect online payments; an order is a request until the store contacts the customer and confirms availability and delivery charges.
