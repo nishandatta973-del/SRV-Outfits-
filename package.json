@@ -9,7 +9,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "postinstall": "node -e \"const fs=require('node:fs');const p='next.config.js';if(!fs.existsSync(p)){fs.writeFileSync(p,'/** @type {import(\\'next\\').NextConfig} */\\\\nconst nextConfig = {};\\\\nmodule.exports = nextConfig;\\\\n');console.log('[SRV] Created missing next.config.js in '+process.cwd())}else{console.log('[SRV] Found next.config.js in '+process.cwd())}\""
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.20",
