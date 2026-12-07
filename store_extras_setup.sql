@@ -114,8 +114,13 @@ begin
   new.total_amount := greatest(0, (base_price * new.quantity) - new.discount_amount);
   return new;
 end;
-$$;
+$;
 
+-- Ensure the order trigger exists and uses the current pricing/promo validation.
+drop trigger if exists set_order_product_snapshot_before_insert on public.orders;
+create trigger set_order_product_snapshot_before_insert
+before insert on public.orders
+for each row execute function public.set_order_product_snapshot();
 
 -- Public order submission returns only the new tracking code. This avoids
 -- granting customers broad SELECT access to the private orders table.
